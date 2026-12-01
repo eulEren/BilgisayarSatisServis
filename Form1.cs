@@ -10,6 +10,12 @@ namespace BilgisayarSatisServis
             InitializeComponent();
         }
 
+        private void btnUrunler_Click(object? sender, EventArgs e)
+        {
+            using var form = new FrmUrunler();
+            form.ShowDialog(this);
+        }
+
         private void button1_Click(object sender, EventArgs e)
         {
             try
@@ -27,7 +33,7 @@ namespace BilgisayarSatisServis
             }
         }
 
-        private void btnMusteriListele_Click(object sender, EventArgs e)
+        private void MusterileriListele()
         {
             try
             {
@@ -49,6 +55,11 @@ namespace BilgisayarSatisServis
             {
                 MessageBox.Show(ex.Message);
             }
+        }
+
+        private void btnMusteriListele_Click(object sender, EventArgs e)
+        {
+            MusterileriListele();
         }
 
         private void label1_Click(object sender, EventArgs e)
@@ -83,9 +94,10 @@ namespace BilgisayarSatisServis
 
         private void btnMusteriEkle_Click(object sender, EventArgs e)
         {
+            // Zorunlu alanlari kontrol et
             if (string.IsNullOrWhiteSpace(txtAd.Text) ||
-    string.IsNullOrWhiteSpace(txtSoyad.Text) ||
-    string.IsNullOrWhiteSpace(txtTelefon.Text))
+                string.IsNullOrWhiteSpace(txtSoyad.Text) ||
+                string.IsNullOrWhiteSpace(txtTelefon.Text))
             {
                 MessageBox.Show("Zorunlu alanlari doldurunuz!");
                 return;
@@ -105,19 +117,31 @@ namespace BilgisayarSatisServis
                     komut.Parameters.Add("@Soyad", SqlDbType.NVarChar, 60).Value = txtSoyad.Text.Trim();
                     komut.Parameters.Add("@Telefon", SqlDbType.NVarChar, 25).Value = txtTelefon.Text.Trim();
 
-                    komut.Parameters.Add("@Eposta", SqlDbType.NVarChar, 254).Value =
-                        string.IsNullOrWhiteSpace(txtEposta.Text)
-                        ? DBNull.Value : txtEposta.Text.Trim();
+                    // Eposta zorunlu degildir
+                    komut.Parameters.Add("@Eposta", SqlDbType.NVarChar, 254);
+
+                    if (string.IsNullOrWhiteSpace(txtEposta.Text))
+                    {
+                        komut.Parameters["@Eposta"].Value = DBNull.Value;
+                    }
+                    else
+                    {
+                        komut.Parameters["@Eposta"].Value = txtEposta.Text.Trim();
+                    }
 
                     komut.ExecuteNonQuery();
-
-                    MessageBox.Show("Musteri basariyla eklendi!");
-
-                    txtAd.Clear();
-                    txtSoyad.Clear();
-                    txtTelefon.Clear();
-                    txtEposta.Clear();
                 }
+
+                MessageBox.Show("Musteri basariyla eklendi!");
+
+                // Kutulari temizle
+                txtAd.Clear();
+                txtSoyad.Clear();
+                txtTelefon.Clear();
+                txtEposta.Clear();
+
+                // Listeyi yenile
+                MusterileriListele();
             }
             catch (Exception ex)
             {

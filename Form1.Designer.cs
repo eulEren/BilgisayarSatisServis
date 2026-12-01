@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            btnUrunler = new Button();
             btnBaglantiTest = new Button();
             dgvMusteriler = new DataGridView();
             btnMusteriListele = new Button();
@@ -43,6 +44,14 @@
             ((System.ComponentModel.ISupportInitialize)dgvMusteriler).BeginInit();
             SuspendLayout();
             // 
+            // btnUrunler
+            //
+            btnUrunler.Location = new Point(294, 29);
+            btnUrunler.Name = "btnUrunler";
+            btnUrunler.Size = new Size(153, 48);
+            btnUrunler.Text = "Ürün kataloğu";
+            btnUrunler.Click += btnUrunler_Click;
+            //
             // btnBaglantiTest
             // 
             btnBaglantiTest.Location = new Point(107, 29);
@@ -160,6 +169,7 @@
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(btnUrunler);
             Controls.Add(btnMusteriEkle);
             Controls.Add(txtAd);
             Controls.Add(txtEposta);
@@ -181,6 +191,7 @@
 
         #endregion
 
+        private Button btnUrunler;
         private Button btnBaglantiTest;
         private DataGridView dgvMusteriler;
         private Button btnMusteriListele;
