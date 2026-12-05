@@ -178,8 +178,7 @@ namespace BilgisayarSatisServis
             if (!yeniHesap && parola.Length == 0 && tekrar.Length == 0)
                 return null;
 
-            if (parola.Length < 12 || parola.Length > 128)
-                throw new ArgumentException("Yeni parola 12 ile 128 karakter arasında olmalıdır.");
+            ParolaIslemleri.YeniParolayiDogrula(parola);
 
             if (!string.Equals(parola, tekrar, StringComparison.Ordinal))
                 throw new ArgumentException("Parola ve parola tekrarı aynı olmalıdır.");

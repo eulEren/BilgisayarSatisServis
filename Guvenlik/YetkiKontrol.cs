@@ -30,14 +30,20 @@ public static class YetkiKontrol
     public static bool IzinVarMi(IslemYetkisi yetki)
     {
         Kullanici kullanici = OturumuYenile();
-        return yetki switch
-        {
-            IslemYetkisi.Okuma => kullanici.AdminMi || kullanici.Okuma,
-            IslemYetkisi.Ekleme => kullanici.AdminMi || kullanici.Ekleme,
-            IslemYetkisi.Guncelleme => kullanici.AdminMi || kullanici.Guncelleme,
-            IslemYetkisi.Silme => kullanici.AdminMi || kullanici.Silme,
-            _ => throw new ArgumentOutOfRangeException(nameof(yetki))
-        };
+
+        if (yetki == IslemYetkisi.Okuma)
+            return kullanici.AdminMi || kullanici.Okuma;
+
+        if (yetki == IslemYetkisi.Ekleme)
+            return kullanici.AdminMi || kullanici.Ekleme;
+
+        if (yetki == IslemYetkisi.Guncelleme)
+            return kullanici.AdminMi || kullanici.Guncelleme;
+
+        if (yetki == IslemYetkisi.Silme)
+            return kullanici.AdminMi || kullanici.Silme;
+
+        throw new ArgumentOutOfRangeException(nameof(yetki));
     }
 
     public static void IzinIste(IslemYetkisi yetki)

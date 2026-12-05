@@ -31,7 +31,7 @@ public static class KullaniciIslemleri
 
         using SqlConnection baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
-        using SqlTransaction islem = baglanti.BeginTransaction(IsolationLevel.Serializable);
+        using SqlTransaction islem = baglanti.BeginTransaction();
 
         // Açılış ekranındaki kontrol tek başına yeterli değildir. Kontrol ve INSERT
         // aynı kilit altında yapılır; iki uygulama aynı anda ilk Admin'i oluşturamaz.
@@ -87,21 +87,21 @@ public static class KullaniciIslemleri
 
     public static DataTable KullanicilariListele()
     {
+        // Kullanıcı listesini sadece Admin görebilir.
+        YetkiKontrol.AdminIste();
+
         using SqlConnection baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
-        using SqlTransaction islem = baglanti.BeginTransaction(IsolationLevel.Serializable);
-        IslemIcinAdminIste(baglanti, islem);
 
-        using SqlCommand komut = new(
-            $"SELECT {KullaniciAlanlari} FROM dbo.Kullanicilar ORDER BY KullaniciAdi;",
-            baglanti, islem);
-        DataTable tablo = new();
-        using (SqlDataReader okuyucu = komut.ExecuteReader())
-        {
-            tablo.Load(okuyucu);
-        }
+        string sorgu = "SELECT " + KullaniciAlanlari +
+                       " FROM dbo.Kullanicilar ORDER BY KullaniciAdi";
 
-        islem.Commit();
+        using SqlCommand komut = new SqlCommand(sorgu, baglanti);
+        using SqlDataReader okuyucu = komut.ExecuteReader();
+
+        DataTable tablo = new DataTable();
+        tablo.Load(okuyucu);
+
         return tablo;
     }
 
@@ -109,7 +109,7 @@ public static class KullaniciIslemleri
     {
         using SqlConnection baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
-        using SqlTransaction islem = baglanti.BeginTransaction(IsolationLevel.Serializable);
+        using SqlTransaction islem = baglanti.BeginTransaction();
         IslemIcinAdminIste(baglanti, islem);
 
         Kullanici yeni = BilgileriHazirla(kullanici);
@@ -121,7 +121,7 @@ public static class KullaniciIslemleri
     {
         using SqlConnection baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
-        using SqlTransaction islem = baglanti.BeginTransaction(IsolationLevel.Serializable);
+        using SqlTransaction islem = baglanti.BeginTransaction();
         Kullanici admin = IslemIcinAdminIste(baglanti, islem);
 
         Kullanici yeni = BilgileriHazirla(kullanici);
@@ -163,7 +163,7 @@ public static class KullaniciIslemleri
     {
         using SqlConnection baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
-        using SqlTransaction islem = baglanti.BeginTransaction(IsolationLevel.Serializable);
+        using SqlTransaction islem = baglanti.BeginTransaction();
         Kullanici admin = IslemIcinAdminIste(baglanti, islem);
 
         Kullanici silinecek = KullaniciGetir(baglanti, islem, id)
@@ -189,7 +189,7 @@ public static class KullaniciIslemleri
         // Yetki kontrolü, son Admin kontrolü ve değişiklik aynı transaction'dadır.
         // TABLOCKX bütün tabloyu; HOLDLOCK transaction sonuna kadar kilidi korur.
         using SqlCommand komut = new(
-            "SELECT COUNT(*) FROM dbo.Kullanicilar WITH (UPDLOCK, HOLDLOCK, TABLOCKX);",
+            "SELECT COUNT(*) FROM dbo.Kullanicilar WITH (HOLDLOCK, TABLOCKX);",
             baglanti, islem);
         return (int)komut.ExecuteScalar()!;
     }

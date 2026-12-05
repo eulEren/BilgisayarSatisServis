@@ -91,8 +91,6 @@ namespace BilgisayarSatisServis
             Close();
         }
 
-        // Diğer formlar, sahipleri işlem içi YetkiKontrol çağrılarını ekleyip
-        // birlikte test ettiğinde buraya bağlanacak. Ayrıntı: EMIRHAN_ADIM_ADIM.md.
-        // Özellikle mevcut Form1 henüz bu kontrolleri içermediği için pasiftir.
+        // Diğer ekranlar tamamlandığında ana menüye bağlanacak.
     }
 }

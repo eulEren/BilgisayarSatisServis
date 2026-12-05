@@ -147,8 +147,7 @@ namespace BilgisayarSatisServis
                     string.IsNullOrWhiteSpace(txtIlkSoyad.Text))
                     throw new ArgumentException("Ad ve soyad alanlarını doldurun.");
 
-                if (txtIlkParola.Text.Length < 12 || txtIlkParola.Text.Length > 128)
-                    throw new ArgumentException("Parola 12 ile 128 karakter arasında olmalıdır.");
+                ParolaIslemleri.YeniParolayiDogrula(txtIlkParola.Text);
 
                 if (!string.Equals(txtIlkParola.Text, txtIlkParolaTekrar.Text, StringComparison.Ordinal))
                     throw new ArgumentException("Parola ve parola tekrarı aynı olmalıdır.");
