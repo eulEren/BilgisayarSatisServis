@@ -125,21 +125,6 @@ namespace BilgisayarSatisServis
             }
         }
 
-        private void dgvMusteriler_CellClick(object sender, DataGridViewCellEventArgs e)
-        {
-            if (e.RowIndex >= 0)
-            {
-                DataGridViewRow satir = dgvMusteriler.Rows[e.RowIndex];
-
-                secilenMusteriID = Convert.ToInt32(satir.Cells["MusteriID"].Value);
-
-                txtAd.Text = Convert.ToString(satir.Cells["Ad"].Value);
-                txtSoyad.Text = Convert.ToString(satir.Cells["Soyad"].Value);
-                txtTelefon.Text = Convert.ToString(satir.Cells["Telefon"].Value);
-                txtEposta.Text = Convert.ToString(satir.Cells["Eposta"].Value);
-            }
-        }
-
         private void btnMusteriGuncelle_Click(object sender, EventArgs e)
         {
             // Musteri secilmis mi?
