@@ -74,36 +74,6 @@ namespace BilgisayarSatisServis
             MusterileriListele();
         }
 
-        private void label1_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void label4_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void textBox1_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void label3_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void textBox4_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void label2_Click(object sender, EventArgs e)
-        {
-
-        }
-
         private void btnMusteriEkle_Click(object sender, EventArgs e)
         {
             // Zorunlu alanlari kontrol et
@@ -145,12 +115,6 @@ namespace BilgisayarSatisServis
                 }
 
                 MessageBox.Show("Musteri basariyla eklendi!");
-
-                // Kutulari temizle
-                txtAd.Clear();
-                txtSoyad.Clear();
-                txtTelefon.Clear();
-                txtEposta.Clear();
 
                 // Listeyi yenile
                 MusterileriListele();
@@ -311,21 +275,6 @@ namespace BilgisayarSatisServis
             }
         }
 
-        private void textBox1_TextChanged_1(object sender, EventArgs e)
-        {
-
-        }
-
-        private void label5_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void label6_Click(object sender, EventArgs e)
-        {
-
-        }
-
         private void btnMusteriAra_Click(object sender, EventArgs e)
         {
             try
@@ -370,6 +319,31 @@ namespace BilgisayarSatisServis
         private void btnTemizle_Click(object sender, EventArgs e)
         {
             AlanlariTemizle();
+        }
+
+        private void dgvMusteriler_SelectionChanged(object sender, EventArgs e)
+        {
+            secilenMusteriID = 0;
+
+            if (dgvMusteriler.SelectedRows.Count == 0 ||
+                !dgvMusteriler.Columns.Contains("MusteriID"))
+            {
+                return;
+            }
+
+            DataGridViewRow satir = dgvMusteriler.SelectedRows[0];
+
+            if (satir.Cells["MusteriID"].Value == null)
+            {
+                return;
+            }
+
+            secilenMusteriID = Convert.ToInt32(satir.Cells["MusteriID"].Value);
+
+            txtAd.Text = Convert.ToString(satir.Cells["Ad"].Value);
+            txtSoyad.Text = Convert.ToString(satir.Cells["Soyad"].Value);
+            txtTelefon.Text = Convert.ToString(satir.Cells["Telefon"].Value);
+            txtEposta.Text = Convert.ToString(satir.Cells["Eposta"].Value);
         }
     }
 }

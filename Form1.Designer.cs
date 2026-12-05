@@ -74,7 +74,7 @@
             dgvMusteriler.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvMusteriler.Size = new Size(530, 149);
             dgvMusteriler.TabIndex = 1;
-            dgvMusteriler.CellClick += dgvMusteriler_CellClick;
+            dgvMusteriler.SelectionChanged += dgvMusteriler_SelectionChanged;
             // 
             // btnMusteriListele
             // 
@@ -94,7 +94,6 @@
             label1.Size = new Size(22, 15);
             label1.TabIndex = 3;
             label1.Text = "Ad";
-            label1.Click += label1_Click;
             // 
             // label2
             // 
@@ -104,7 +103,6 @@
             label2.Size = new Size(39, 15);
             label2.TabIndex = 4;
             label2.Text = "Soyad";
-            label2.Click += label2_Click;
             // 
             // label3
             // 
@@ -114,7 +112,6 @@
             label3.Size = new Size(46, 15);
             label3.TabIndex = 5;
             label3.Text = "Telefon";
-            label3.Click += label3_Click;
             // 
             // label4
             // 
@@ -124,19 +121,19 @@
             label4.Size = new Size(42, 15);
             label4.TabIndex = 6;
             label4.Text = "Eposta";
-            label4.Click += label4_Click;
             // 
             // txtTelefon
             // 
             txtTelefon.Location = new Point(152, 400);
+            txtTelefon.MaxLength = 25;
             txtTelefon.Name = "txtTelefon";
             txtTelefon.Size = new Size(100, 23);
             txtTelefon.TabIndex = 7;
-            txtTelefon.TextChanged += textBox1_TextChanged;
             // 
             // txtSoyad
             // 
             txtSoyad.Location = new Point(515, 325);
+            txtSoyad.MaxLength = 60;
             txtSoyad.Name = "txtSoyad";
             txtSoyad.Size = new Size(100, 23);
             txtSoyad.TabIndex = 8;
@@ -144,6 +141,7 @@
             // txtEposta
             // 
             txtEposta.Location = new Point(515, 392);
+            txtEposta.MaxLength = 254;
             txtEposta.Name = "txtEposta";
             txtEposta.Size = new Size(100, 23);
             txtEposta.TabIndex = 9;
@@ -151,10 +149,10 @@
             // txtAd
             // 
             txtAd.Location = new Point(152, 330);
+            txtAd.MaxLength = 60;
             txtAd.Name = "txtAd";
             txtAd.Size = new Size(100, 23);
             txtAd.TabIndex = 10;
-            txtAd.TextChanged += textBox4_TextChanged;
             // 
             // btnMusteriEkle
             // 
@@ -189,14 +187,15 @@
             // txtAraAd
             // 
             txtAraAd.Location = new Point(155, 110);
+            txtAraAd.MaxLength = 60;
             txtAraAd.Name = "txtAraAd";
             txtAraAd.Size = new Size(99, 23);
             txtAraAd.TabIndex = 14;
-            txtAraAd.TextChanged += textBox1_TextChanged_1;
             // 
             // txtAraSoyad
             // 
             txtAraSoyad.Location = new Point(401, 110);
+            txtAraSoyad.MaxLength = 60;
             txtAraSoyad.Name = "txtAraSoyad";
             txtAraSoyad.Size = new Size(99, 23);
             txtAraSoyad.TabIndex = 15;
@@ -209,7 +208,6 @@
             lblAraAd.Size = new Size(74, 15);
             lblAraAd.TabIndex = 16;
             lblAraAd.Text = "Aranacak Ad";
-            lblAraAd.Click += label5_Click;
             // 
             // lblAraSoyad
             // 
@@ -219,7 +217,6 @@
             lblAraSoyad.Size = new Size(91, 15);
             lblAraSoyad.TabIndex = 17;
             lblAraSoyad.Text = "Aranacak Soyad";
-            lblAraSoyad.Click += label6_Click;
             // 
             // btnMusteriAra
             // 
