@@ -40,12 +40,20 @@
             txtEposta = new TextBox();
             txtAd = new TextBox();
             btnMusteriEkle = new Button();
+            btnMusteriGuncelle = new Button();
+            btnMusteriSil = new Button();
+            txtAraAd = new TextBox();
+            txtAraSoyad = new TextBox();
+            lblAraAd = new Label();
+            lblAraSoyad = new Label();
+            btnMusteriAra = new Button();
+            btnTemizle = new Button();
             ((System.ComponentModel.ISupportInitialize)dgvMusteriler).BeginInit();
             SuspendLayout();
             // 
             // btnBaglantiTest
             // 
-            btnBaglantiTest.Location = new Point(107, 29);
+            btnBaglantiTest.Location = new Point(152, 21);
             btnBaglantiTest.Name = "btnBaglantiTest";
             btnBaglantiTest.Size = new Size(136, 48);
             btnBaglantiTest.TabIndex = 0;
@@ -59,15 +67,18 @@
             dgvMusteriler.AllowUserToDeleteRows = false;
             dgvMusteriler.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvMusteriler.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dgvMusteriler.Location = new Point(110, 83);
+            dgvMusteriler.Location = new Point(155, 149);
+            dgvMusteriler.MultiSelect = false;
             dgvMusteriler.Name = "dgvMusteriler";
             dgvMusteriler.ReadOnly = true;
+            dgvMusteriler.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvMusteriler.Size = new Size(530, 149);
             dgvMusteriler.TabIndex = 1;
+            dgvMusteriler.CellClick += dgvMusteriler_CellClick;
             // 
             // btnMusteriListele
             // 
-            btnMusteriListele.Location = new Point(497, 29);
+            btnMusteriListele.Location = new Point(542, 21);
             btnMusteriListele.Name = "btnMusteriListele";
             btnMusteriListele.Size = new Size(143, 48);
             btnMusteriListele.TabIndex = 2;
@@ -78,7 +89,7 @@
             // label1
             // 
             label1.AutoSize = true;
-            label1.Location = new Point(227, 267);
+            label1.Location = new Point(272, 333);
             label1.Name = "label1";
             label1.Size = new Size(22, 15);
             label1.TabIndex = 3;
@@ -88,7 +99,7 @@
             // label2
             // 
             label2.AutoSize = true;
-            label2.Location = new Point(602, 267);
+            label2.Location = new Point(647, 333);
             label2.Name = "label2";
             label2.Size = new Size(39, 15);
             label2.TabIndex = 4;
@@ -98,7 +109,7 @@
             // label3
             // 
             label3.AutoSize = true;
-            label3.Location = new Point(227, 342);
+            label3.Location = new Point(272, 408);
             label3.Name = "label3";
             label3.Size = new Size(46, 15);
             label3.TabIndex = 5;
@@ -108,7 +119,7 @@
             // label4
             // 
             label4.AutoSize = true;
-            label4.Location = new Point(602, 334);
+            label4.Location = new Point(647, 400);
             label4.Name = "label4";
             label4.Size = new Size(42, 15);
             label4.TabIndex = 6;
@@ -117,7 +128,7 @@
             // 
             // txtTelefon
             // 
-            txtTelefon.Location = new Point(107, 334);
+            txtTelefon.Location = new Point(152, 400);
             txtTelefon.Name = "txtTelefon";
             txtTelefon.Size = new Size(100, 23);
             txtTelefon.TabIndex = 7;
@@ -125,21 +136,21 @@
             // 
             // txtSoyad
             // 
-            txtSoyad.Location = new Point(470, 259);
+            txtSoyad.Location = new Point(515, 325);
             txtSoyad.Name = "txtSoyad";
             txtSoyad.Size = new Size(100, 23);
             txtSoyad.TabIndex = 8;
             // 
             // txtEposta
             // 
-            txtEposta.Location = new Point(470, 326);
+            txtEposta.Location = new Point(515, 392);
             txtEposta.Name = "txtEposta";
             txtEposta.Size = new Size(100, 23);
             txtEposta.TabIndex = 9;
             // 
             // txtAd
             // 
-            txtAd.Location = new Point(107, 264);
+            txtAd.Location = new Point(152, 330);
             txtAd.Name = "txtAd";
             txtAd.Size = new Size(100, 23);
             txtAd.TabIndex = 10;
@@ -147,7 +158,7 @@
             // 
             // btnMusteriEkle
             // 
-            btnMusteriEkle.Location = new Point(316, 380);
+            btnMusteriEkle.Location = new Point(219, 452);
             btnMusteriEkle.Name = "btnMusteriEkle";
             btnMusteriEkle.Size = new Size(99, 38);
             btnMusteriEkle.TabIndex = 11;
@@ -155,11 +166,94 @@
             btnMusteriEkle.UseVisualStyleBackColor = true;
             btnMusteriEkle.Click += btnMusteriEkle_Click;
             // 
+            // btnMusteriGuncelle
+            // 
+            btnMusteriGuncelle.Location = new Point(324, 452);
+            btnMusteriGuncelle.Name = "btnMusteriGuncelle";
+            btnMusteriGuncelle.Size = new Size(130, 38);
+            btnMusteriGuncelle.TabIndex = 12;
+            btnMusteriGuncelle.Text = "Müşteri Güncelle";
+            btnMusteriGuncelle.UseVisualStyleBackColor = true;
+            btnMusteriGuncelle.Click += btnMusteriGuncelle_Click;
+            // 
+            // btnMusteriSil
+            // 
+            btnMusteriSil.Location = new Point(460, 452);
+            btnMusteriSil.Name = "btnMusteriSil";
+            btnMusteriSil.Size = new Size(130, 38);
+            btnMusteriSil.TabIndex = 13;
+            btnMusteriSil.Text = "Müşteri Sil";
+            btnMusteriSil.UseVisualStyleBackColor = true;
+            btnMusteriSil.Click += btnMusteriSil_Click;
+            // 
+            // txtAraAd
+            // 
+            txtAraAd.Location = new Point(155, 110);
+            txtAraAd.Name = "txtAraAd";
+            txtAraAd.Size = new Size(99, 23);
+            txtAraAd.TabIndex = 14;
+            txtAraAd.TextChanged += textBox1_TextChanged_1;
+            // 
+            // txtAraSoyad
+            // 
+            txtAraSoyad.Location = new Point(401, 110);
+            txtAraSoyad.Name = "txtAraSoyad";
+            txtAraSoyad.Size = new Size(99, 23);
+            txtAraSoyad.TabIndex = 15;
+            // 
+            // lblAraAd
+            // 
+            lblAraAd.AutoSize = true;
+            lblAraAd.Location = new Point(155, 93);
+            lblAraAd.Name = "lblAraAd";
+            lblAraAd.Size = new Size(74, 15);
+            lblAraAd.TabIndex = 16;
+            lblAraAd.Text = "Aranacak Ad";
+            lblAraAd.Click += label5_Click;
+            // 
+            // lblAraSoyad
+            // 
+            lblAraSoyad.AutoSize = true;
+            lblAraSoyad.Location = new Point(401, 93);
+            lblAraSoyad.Name = "lblAraSoyad";
+            lblAraSoyad.Size = new Size(91, 15);
+            lblAraSoyad.TabIndex = 17;
+            lblAraSoyad.Text = "Aranacak Soyad";
+            lblAraSoyad.Click += label6_Click;
+            // 
+            // btnMusteriAra
+            // 
+            btnMusteriAra.Location = new Point(589, 110);
+            btnMusteriAra.Name = "btnMusteriAra";
+            btnMusteriAra.Size = new Size(86, 23);
+            btnMusteriAra.TabIndex = 18;
+            btnMusteriAra.Text = "Müşteri Ara";
+            btnMusteriAra.UseVisualStyleBackColor = true;
+            btnMusteriAra.Click += btnMusteriAra_Click;
+            // 
+            // btnTemizle
+            // 
+            btnTemizle.Location = new Point(596, 452);
+            btnTemizle.Name = "btnTemizle";
+            btnTemizle.Size = new Size(100, 38);
+            btnTemizle.TabIndex = 19;
+            btnTemizle.Text = "Temizle";
+            btnTemizle.UseVisualStyleBackColor = true;
+            btnTemizle.Click += btnTemizle_Click;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(800, 450);
+            ClientSize = new Size(839, 544);
+            Controls.Add(btnTemizle);
+            Controls.Add(btnMusteriAra);
+            Controls.Add(lblAraSoyad);
+            Controls.Add(lblAraAd);
+            Controls.Add(txtAraSoyad);
+            Controls.Add(txtAraAd);
+            Controls.Add(btnMusteriSil);
+            Controls.Add(btnMusteriGuncelle);
             Controls.Add(btnMusteriEkle);
             Controls.Add(txtAd);
             Controls.Add(txtEposta);
@@ -193,5 +287,13 @@
         private TextBox txtEposta;
         private TextBox txtAd;
         private Button btnMusteriEkle;
+        private Button btnMusteriGuncelle;
+        private Button btnMusteriSil;
+        private TextBox txtAraAd;
+        private TextBox txtAraSoyad;
+        private Label lblAraAd;
+        private Label lblAraSoyad;
+        private Button btnMusteriAra;
+        private Button btnTemizle;
     }
 }
