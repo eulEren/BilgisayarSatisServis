@@ -122,12 +122,13 @@
             dgvRaporlar.AllowUserToDeleteRows = false;
             dgvRaporlar.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvRaporlar.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dgvRaporlar.Location = new Point(24, 165);
+            dgvRaporlar.Location = new Point(30, 175);
             dgvRaporlar.MultiSelect = false;
             dgvRaporlar.Name = "dgvRaporlar";
             dgvRaporlar.ReadOnly = true;
+            dgvRaporlar.RowHeadersVisible = false;
             dgvRaporlar.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            dgvRaporlar.Size = new Size(930, 340);
+            dgvRaporlar.Size = new Size(924, 410);
             dgvRaporlar.TabIndex = 8;
             // 
             // lblBaslangic
@@ -246,9 +247,9 @@
             // 
             // btnPdfKaydet
             // 
-            btnPdfKaydet.Location = new Point(774, 520);
+            btnPdfKaydet.Location = new Point(754, 610);
             btnPdfKaydet.Name = "btnPdfKaydet";
-            btnPdfKaydet.Size = new Size(180, 32);
+            btnPdfKaydet.Size = new Size(200, 40);
             btnPdfKaydet.TabIndex = 21;
             btnPdfKaydet.Text = "PDF Olarak Kaydet";
             btnPdfKaydet.UseVisualStyleBackColor = true;
@@ -258,7 +259,7 @@
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(984, 561);
+            ClientSize = new Size(984, 681);
             Controls.Add(btnPdfKaydet);
             Controls.Add(txtServisID);
             Controls.Add(txtSeriNo);
@@ -280,6 +281,8 @@
             Controls.Add(lblAd);
             Controls.Add(cmbRaporTuru);
             Controls.Add(lblRaporTuru);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
             Name = "FrmRaporlar";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Raporlar";
