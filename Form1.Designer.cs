@@ -48,6 +48,7 @@
             lblAraSoyad = new Label();
             btnMusteriAra = new Button();
             btnTemizle = new Button();
+            btnRaporlar = new Button();
             ((System.ComponentModel.ISupportInitialize)dgvMusteriler).BeginInit();
             SuspendLayout();
             // 
@@ -238,11 +239,22 @@
             btnTemizle.UseVisualStyleBackColor = true;
             btnTemizle.Click += btnTemizle_Click;
             // 
+            // btnRaporlar
+            // 
+            btnRaporlar.Location = new Point(334, 21);
+            btnRaporlar.Name = "btnRaporlar";
+            btnRaporlar.Size = new Size(142, 48);
+            btnRaporlar.TabIndex = 20;
+            btnRaporlar.Text = "Raporlar";
+            btnRaporlar.UseVisualStyleBackColor = true;
+            btnRaporlar.Click += btnRaporlar_Click;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(839, 544);
+            Controls.Add(btnRaporlar);
             Controls.Add(btnTemizle);
             Controls.Add(btnMusteriAra);
             Controls.Add(lblAraSoyad);
@@ -292,5 +304,6 @@
         private Label lblAraSoyad;
         private Button btnMusteriAra;
         private Button btnTemizle;
+        private Button btnRaporlar;
     }
 }

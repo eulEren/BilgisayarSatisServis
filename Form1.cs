@@ -330,5 +330,13 @@ namespace BilgisayarSatisServis
             txtTelefon.Text = Convert.ToString(satir.Cells["Telefon"].Value);
             txtEposta.Text = Convert.ToString(satir.Cells["Eposta"].Value);
         }
+
+        private void btnRaporlar_Click(object sender, EventArgs e)
+        {
+            using (FrmRaporlar raporFormu = new FrmRaporlar())
+            {
+                raporFormu.ShowDialog();
+            }
+        }
     }
 }
