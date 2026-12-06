@@ -60,7 +60,6 @@
             lblRaporTuru.Size = new Size(66, 15);
             lblRaporTuru.TabIndex = 0;
             lblRaporTuru.Text = "Rapor Türü";
-            lblRaporTuru.Click += lblRaporTuru_Click;
             // 
             // cmbRaporTuru
             // 

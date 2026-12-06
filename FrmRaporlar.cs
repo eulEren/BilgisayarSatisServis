@@ -7,7 +7,6 @@ using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using BilgisayarSatisServis.Veritabani;
-using System.Data;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
@@ -27,16 +26,6 @@ namespace BilgisayarSatisServis
             cmbStokTuru.SelectedIndex = 0;
 
             cmbRaporTuru.SelectedIndex = 0;
-        }
-
-        private void label1_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void lblRaporTuru_Click(object sender, EventArgs e)
-        {
-
         }
 
         private void MusteriRaporuGetir()
@@ -79,6 +68,8 @@ namespace BilgisayarSatisServis
 
         private void btnRaporGetir_Click(object sender, EventArgs e)
         {
+            dgvRaporlar.DataSource = null;
+
             if (cmbRaporTuru.SelectedIndex == 0)
             {
                 MusteriRaporuGetir();
