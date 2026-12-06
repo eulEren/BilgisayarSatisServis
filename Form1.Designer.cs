@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            btnCihazlar = new Button();
             btnUrunler = new Button();
             btnBaglantiTest = new Button();
             dgvMusteriler = new DataGridView();
@@ -44,6 +45,15 @@
             ((System.ComponentModel.ISupportInitialize)dgvMusteriler).BeginInit();
             SuspendLayout();
             // 
+            // btnCihazlar
+            //
+            btnCihazlar.Location = new Point(654, 29);
+            btnCihazlar.Name = "btnCihazlar";
+            btnCihazlar.Size = new Size(130, 48);
+            btnCihazlar.TabIndex = 12;
+            btnCihazlar.Text = "Cihaz stoku";
+            btnCihazlar.Click += btnCihazlar_Click;
+            //
             // btnUrunler
             //
             btnUrunler.Location = new Point(294, 29);
@@ -169,6 +179,7 @@
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(btnCihazlar);
             Controls.Add(btnUrunler);
             Controls.Add(btnMusteriEkle);
             Controls.Add(txtAd);
@@ -191,6 +202,7 @@
 
         #endregion
 
+        private Button btnCihazlar;
         private Button btnUrunler;
         private Button btnBaglantiTest;
         private DataGridView dgvMusteriler;

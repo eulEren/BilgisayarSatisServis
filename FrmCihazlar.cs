@@ -1,0 +1,136 @@
+using System.Data;
+using BilgisayarSatisServis.Veritabani;
+using Microsoft.Data.SqlClient;
+
+namespace BilgisayarSatisServis;
+
+public partial class FrmCihazlar : Form
+{
+    public FrmCihazlar()
+    {
+        InitializeComponent();
+    }
+
+    private void FrmCihazlar_Shown(object? sender, EventArgs e) => Listele();
+    private void btnYenile_Click(object? sender, EventArgs e) => Listele();
+
+    private void Listele(string sonuc = "")
+    {
+        try
+        {
+            var (urunler, cihazlar) = CihazStoku.Listele();
+            cmbUrun.DisplayMember = "Urun";
+            cmbUrun.ValueMember = "UrunID";
+            cmbUrun.DataSource = urunler;
+            dgvCihazlar.DataSource = cihazlar;
+            dgvCihazlar.Columns["CihazID"]!.Visible = false;
+            dgvCihazlar.Columns["UrunID"]!.Visible = false;
+            dgvCihazlar.Columns["Urun"]!.HeaderText = "Ürün modeli";
+            dgvCihazlar.Columns["SeriNo"]!.HeaderText = "Seri numarası";
+            var seriUzunlugu = cihazlar.Columns["SeriNo"]!.MaxLength;
+            txtSeriNo.MaxLength = Math.Max(0, seriUzunlugu);
+            YeniKayit();
+            lblSonuc.Text = sonuc + (urunler.Rows.Count == 0
+                ? "Önce ürün kataloğuna bir model ekleyin."
+                : $"{cihazlar.Rows.Count} cihaz listelendi.");
+        }
+        catch (Exception ex)
+        {
+            cmbUrun.DataSource = null;
+            dgvCihazlar.DataSource = null;
+            YeniKayit();
+            lblSonuc.Text = sonuc + "Stok okunamadı. Listeyi yenileyerek tekrar deneyin.";
+            HataGoster(ex);
+        }
+    }
+
+    private DataRow? SeciliCihaz => dgvCihazlar.SelectedRows.Count == 1 &&
+        dgvCihazlar.SelectedRows[0].DataBoundItem is DataRowView kayit ? kayit.Row : null;
+
+    private void dgvCihazlar_SelectionChanged(object? sender, EventArgs e)
+    {
+        var cihaz = SeciliCihaz;
+        btnGuncelle.Enabled = btnSil.Enabled = cihaz != null;
+        btnEkle.Enabled = cihaz == null && cmbUrun.Items.Count > 0;
+        cmbUrun.SelectedIndex = -1;
+        txtSeriNo.Clear();
+        if (cihaz != null)
+        {
+            cmbUrun.SelectedValue = cihaz["UrunID"];
+            txtSeriNo.Text = cihaz.Field<string>("SeriNo");
+        }
+    }
+
+    private void YeniKayit()
+    {
+        dgvCihazlar.CurrentCell = null;
+        dgvCihazlar.ClearSelection();
+        cmbUrun.SelectedIndex = -1;
+        txtSeriNo.Clear();
+        btnGuncelle.Enabled = btnSil.Enabled = false;
+        btnEkle.Enabled = cmbUrun.Items.Count > 0;
+    }
+
+    private void btnYeni_Click(object? sender, EventArgs e)
+    {
+        YeniKayit();
+        cmbUrun.Focus();
+    }
+
+    private void btnEkle_Click(object? sender, EventArgs e) => Kaydet(null);
+
+    private void btnGuncelle_Click(object? sender, EventArgs e)
+    {
+        if (SeciliCihaz is DataRow cihaz)
+            Kaydet(cihaz);
+    }
+
+    private void Kaydet(DataRow? cihaz)
+    {
+        string seriNo = txtSeriNo.Text.Trim();
+        if (cmbUrun.SelectedValue is not int urunID || seriNo.Length == 0)
+        {
+            MessageBox.Show(this, "Ürün modelini seçin ve seri numarasını girin.", "Cihaz bilgileri");
+            return;
+        }
+
+        try
+        {
+            if (cihaz == null)
+                CihazStoku.Ekle(urunID, seriNo);
+            else
+                CihazStoku.Guncelle(cihaz, urunID, seriNo);
+            Listele(cihaz == null ? "Cihaz stoka eklendi. " : "Cihaz güncellendi. ");
+        }
+        catch (Exception ex)
+        {
+            HataGoster(ex);
+        }
+    }
+
+    private void btnSil_Click(object? sender, EventArgs e)
+    {
+        if (SeciliCihaz is not DataRow cihaz) return;
+        if (MessageBox.Show(this, $"{cihaz["SeriNo"]} seri numaralı cihaz silinsin mi?",
+            "Cihazı sil", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+
+        try
+        {
+            CihazStoku.Sil(cihaz);
+            Listele("Cihaz silindi. ");
+        }
+        catch (Exception ex)
+        {
+            HataGoster(ex);
+        }
+    }
+
+    private void HataGoster(Exception ex)
+    {
+        string mesaj = ex is SqlException { Number: 2601 or 2627 }
+            ? "Bu seri numarası zaten kayıtlı."
+            : ex.Message;
+        MessageBox.Show(this, mesaj, "Cihaz stoku", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    }
+}
