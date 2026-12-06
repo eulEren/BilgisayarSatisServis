@@ -180,8 +180,10 @@ namespace BilgisayarSatisServis
 
             ParolaIslemleri.YeniParolayiDogrula(parola);
 
-            if (!string.Equals(parola, tekrar, StringComparison.Ordinal))
+
+            if (parola != tekrar)
                 throw new ArgumentException("Parola ve parola tekrarı aynı olmalıdır.");
+
 
             return parola;
         }
@@ -267,28 +269,39 @@ namespace BilgisayarSatisServis
                 MessageBox.Show(this, ex.Message, "İşlem yapılamadı",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
+
+            catch (SqlException ex)
             {
-                MessageBox.Show(this, "Bu kullanıcı adı zaten kullanılıyor. Farklı bir kullanıcı adı girin.",
-                    "Kullanıcı adı kullanılıyor", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (ex.Number == 2601 || ex.Number == 2627)
+                {
+                    MessageBox.Show(this,
+                        "Bu kullanıcı adı zaten kullanılıyor. Farklı bir kullanıcı adı girin.",
+                        "Kullanıcı adı kullanılıyor",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                else if (ex.Number == 547 && silmeIslemi)
+                {
+                    MessageBox.Show(this,
+                        "Bu kullanıcı servis kayıtlarında teknisyen olarak kullanıldığı için silinemiyor. İlgili servis kayıtlarını kontrol edin.",
+                        "Kullanıcı silinemedi",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                else if (ex.Number == 547)
+                {
+                    MessageBox.Show(this,
+                        "Kullanıcı bilgileri veritabanı kurallarına uymuyor. Alanları kontrol edin.",
+                        "Bilgileri kontrol edin",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                else
+                {
+                    MessageBox.Show(this,
+                        "Veritabanı işlemi sırasında bir hata oluştu. Bağlantıyı kontrol edin. Ekleme, güncelleme veya silme yaptıysanız yeniden denemeden önce listeyi yenileyerek sonucu kontrol edin.",
+                        "Veritabanı işlemi",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
-            catch (SqlException ex) when (ex.Number == 547 && silmeIslemi)
-            {
-                MessageBox.Show(this,
-                    "Bu kullanıcı servis kayıtlarında teknisyen olarak kullanıldığı için silinemiyor. İlgili servis kayıtlarını kontrol edin.",
-                    "Kullanıcı silinemedi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            catch (SqlException ex) when (ex.Number == 547)
-            {
-                MessageBox.Show(this, "Kullanıcı bilgileri veritabanı kurallarına uymuyor. Alanları kontrol edin.",
-                    "Bilgileri kontrol edin", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            catch (SqlException)
-            {
-                MessageBox.Show(this,
-                    "Veritabanı işlemi sırasında bir hata oluştu. Bağlantıyı kontrol edin. Ekleme, güncelleme veya silme yaptıysanız yeniden denemeden önce listeyi yenileyerek sonucu kontrol edin.",
-                    "Veritabanı işlemi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
+
             catch (Exception ex)
             {
                 MessageBox.Show(this, "İşlem tamamlanamadı.\n\n" + ex.Message,

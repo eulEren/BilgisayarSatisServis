@@ -40,15 +40,21 @@ namespace BilgisayarSatisServis
                 // İlk yönetici yalnızca kullanıcı tablosu tamamen boşsa oluşturulur.
                 ilkKurulum = KullaniciIslemleri.HicKullaniciYokMu();
                 grpIlkAdmin.Visible = ilkKurulum.Value;
-                grpGiris.Visible = !ilkKurulum.Value;
-                btnTekrarKontrol.Visible = false;
-                AcceptButton = ilkKurulum.Value ? btnIlkAdminOlustur : btnGiris;
-                lblAciklama.Text = ilkKurulum.Value
-                    ? "Henüz kullanıcı yok. İlk yönetici hesabını oluşturun."
-                    : "Devam etmek için kullanıcı adınızı ve parolanızı girin.";
-                lblDurum.Text = ilkKurulum.Value
-                    ? "Yönetici kullanıcı adı: Admin"
-                    : "Giriş yapmaya hazır.";
+grpGiris.Visible = !ilkKurulum.Value;
+btnTekrarKontrol.Visible = false;
+
+if (ilkKurulum.Value)
+{
+    AcceptButton = btnIlkAdminOlustur;
+    lblAciklama.Text = "Henüz kullanıcı yok. İlk yönetici hesabını oluşturun.";
+    lblDurum.Text = "Yönetici kullanıcı adı: Admin";
+}
+else
+{
+    AcceptButton = btnGiris;
+    lblAciklama.Text = "Devam etmek için kullanıcı adınızı ve parolanızı girin.";
+    lblDurum.Text = "Giriş yapmaya hazır.";
+}
             }
             catch (SqlException)
             {
@@ -149,7 +155,8 @@ namespace BilgisayarSatisServis
 
                 ParolaIslemleri.YeniParolayiDogrula(txtIlkParola.Text);
 
-                if (!string.Equals(txtIlkParola.Text, txtIlkParolaTekrar.Text, StringComparison.Ordinal))
+
+                if (txtIlkParola.Text != txtIlkParolaTekrar.Text)
                     throw new ArgumentException("Parola ve parola tekrarı aynı olmalıdır.");
 
                 KullaniciIslemleri.IlkAdminOlustur(

@@ -75,7 +75,12 @@ public static class KullaniciIslemleri
 
         // Farklı bir yöntemle hazırlanmış eski hesaplar burada değiştirilmez.
         // Yanlış kullanıcı adı ve yanlış parola için aynı sonuç döner.
-        return ParolaIslemleri.Dogrula(parola, tuz, kayitliOzet) ? kullanici : null;
+
+        if (ParolaIslemleri.Dogrula(parola, tuz, kayitliOzet))
+            return kullanici;
+
+        return null;
+
     }
 
     public static Kullanici? GuncelKullaniciGetir(int id)
@@ -220,24 +225,31 @@ public static class KullaniciIslemleri
             baglanti, islem);
         komut.Parameters.Add("@KullaniciID", SqlDbType.Int).Value = id;
         using SqlDataReader okuyucu = komut.ExecuteReader();
-        return okuyucu.Read() ? KullaniciOku(okuyucu) : null;
+
+        if (okuyucu.Read())
+            return KullaniciOku(okuyucu);
+
+        return null;
+
     }
+
 
     private static Kullanici KullaniciOku(SqlDataReader okuyucu)
     {
         return new Kullanici
         {
-            KullaniciID = okuyucu.GetInt32(okuyucu.GetOrdinal("KullaniciID")),
-            KullaniciAdi = okuyucu.GetString(okuyucu.GetOrdinal("KullaniciAdi")),
-            Ad = okuyucu.GetString(okuyucu.GetOrdinal("Ad")),
-            Soyad = okuyucu.GetString(okuyucu.GetOrdinal("Soyad")),
-            Rol = okuyucu.GetString(okuyucu.GetOrdinal("Rol")),
-            Okuma = okuyucu.GetBoolean(okuyucu.GetOrdinal("Okuma")),
-            Ekleme = okuyucu.GetBoolean(okuyucu.GetOrdinal("Ekleme")),
-            Guncelleme = okuyucu.GetBoolean(okuyucu.GetOrdinal("Guncelleme")),
-            Silme = okuyucu.GetBoolean(okuyucu.GetOrdinal("Silme"))
+            KullaniciID = Convert.ToInt32(okuyucu["KullaniciID"]),
+            KullaniciAdi = Convert.ToString(okuyucu["KullaniciAdi"]) ?? "",
+            Ad = Convert.ToString(okuyucu["Ad"]) ?? "",
+            Soyad = Convert.ToString(okuyucu["Soyad"]) ?? "",
+            Rol = Convert.ToString(okuyucu["Rol"]) ?? "",
+            Okuma = Convert.ToBoolean(okuyucu["Okuma"]),
+            Ekleme = Convert.ToBoolean(okuyucu["Ekleme"]),
+            Guncelleme = Convert.ToBoolean(okuyucu["Guncelleme"]),
+            Silme = Convert.ToBoolean(okuyucu["Silme"])
         };
     }
+
 
     private static Kullanici BilgileriHazirla(Kullanici kullanici)
     {
