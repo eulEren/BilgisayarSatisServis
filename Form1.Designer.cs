@@ -49,6 +49,8 @@
             btnMusteriAra = new Button();
             btnTemizle = new Button();
             btnRaporlar = new Button();
+            btnYedekle = new Button();
+            btnGeriYukle = new Button();
             ((System.ComponentModel.ISupportInitialize)dgvMusteriler).BeginInit();
             SuspendLayout();
             // 
@@ -249,11 +251,33 @@
             btnRaporlar.UseVisualStyleBackColor = true;
             btnRaporlar.Click += btnRaporlar_Click;
             // 
+            // btnYedekle
+            // 
+            btnYedekle.Location = new Point(15, 21);
+            btnYedekle.Name = "btnYedekle";
+            btnYedekle.Size = new Size(130, 48);
+            btnYedekle.TabIndex = 21;
+            btnYedekle.Text = "Yedekle";
+            btnYedekle.UseVisualStyleBackColor = true;
+            btnYedekle.Click += btnYedekle_Click;
+            // 
+            // btnGeriYukle
+            // 
+            btnGeriYukle.Location = new Point(700, 21);
+            btnGeriYukle.Name = "btnGeriYukle";
+            btnGeriYukle.Size = new Size(130, 48);
+            btnGeriYukle.TabIndex = 22;
+            btnGeriYukle.Text = "Yedekten Geri Yükle";
+            btnGeriYukle.UseVisualStyleBackColor = true;
+            btnGeriYukle.Click += btnGeriYukle_Click;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(839, 544);
+            Controls.Add(btnGeriYukle);
+            Controls.Add(btnYedekle);
             Controls.Add(btnRaporlar);
             Controls.Add(btnTemizle);
             Controls.Add(btnMusteriAra);
@@ -305,5 +329,7 @@
         private Button btnMusteriAra;
         private Button btnTemizle;
         private Button btnRaporlar;
+        private Button btnYedekle;
+        private Button btnGeriYukle;
     }
 }

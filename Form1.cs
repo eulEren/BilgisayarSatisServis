@@ -338,5 +338,77 @@ namespace BilgisayarSatisServis
                 raporFormu.ShowDialog();
             }
         }
+
+        private void btnYedekle_Click(object sender, EventArgs e)
+        {
+            using (SaveFileDialog dosya = new SaveFileDialog())
+            {
+                dosya.Filter = "Yedek Dosyasi (*.bak)|*.bak";
+
+                dosya.FileName = "BilgisayarSatisServis_" +
+                    DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".bak";
+
+                dosya.OverwritePrompt = false;
+
+                if (dosya.ShowDialog() != DialogResult.OK)
+                {
+                    return;
+                }
+
+                try
+                {
+                    Yedekleme.YedekAl(dosya.FileName);
+
+                    MessageBox.Show("Veritabani basariyla yedeklendi!");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message);
+                }
+            }
+        }
+
+        private void btnGeriYukle_Click(object sender, EventArgs e)
+        {
+            using (OpenFileDialog dosya = new OpenFileDialog())
+            {
+                dosya.Filter = "Yedek Dosyasi (*.bak)|*.bak";
+
+                if (dosya.ShowDialog() != DialogResult.OK)
+                {
+                    return;
+                }
+
+                DialogResult cevap = MessageBox.Show(
+                    "Hedef: BilgisayarSatisServis\n\n" +
+                    "Yedek dosyasi: " + dosya.FileName + "\n\n" +
+                    "Yedekten sonra yapilan degisiklikler kaybolacaktir.\n" +
+                    "Geri yuklemek istediginize emin misiniz?",
+                    "Geri Yukleme Onayi",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button2);
+
+                if (cevap != DialogResult.Yes)
+                {
+                    return;
+                }
+
+                try
+                {
+                    Yedekleme.YedektenDon(dosya.FileName);
+
+                    dgvMusteriler.DataSource = null;
+                    AlanlariTemizle();
+                    MusterileriListele();
+
+                    MessageBox.Show("Veritabani basariyla geri yuklendi!");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message);
+                }
+            }
+        }
     }
 }
