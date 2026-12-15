@@ -1133,5 +1133,11 @@ namespace BilgisayarSatisServis
         private void textBox2_TextChanged(object? sender, EventArgs e)
         {
         }
+
+        private void btnArsiviGoruntule_Click(object sender, EventArgs e)
+        {
+            using FrmServisArsivi frm = new FrmServisArsivi();
+            frm.ShowDialog(this);
+        }
     }
 }
