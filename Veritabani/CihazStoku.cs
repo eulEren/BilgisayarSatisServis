@@ -1,3 +1,4 @@
+using BilgisayarSatisServis.Guvenlik;
 using System.Data;
 using Microsoft.Data.SqlClient;
 
@@ -7,6 +8,7 @@ internal static class CihazStoku
 {
     public static (DataTable Urunler, DataTable Cihazlar) Listele()
     {
+        YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
         const string sorgu = """
@@ -31,6 +33,7 @@ internal static class CihazStoku
 
     public static void Ekle(int urunID, string seriNo)
     {
+        YetkiKontrol.IzinIste(IslemYetkisi.Ekleme);
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
         // SeriNo alanındaki UNIQUE kısıtı tekrarları engeller.
@@ -59,6 +62,7 @@ internal static class CihazStoku
 
     public static void Guncelle(DataRow cihaz, int urunID, string seriNo)
     {
+        YetkiKontrol.IzinIste(IslemYetkisi.Guncelleme);
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
         using var islem = baglanti.BeginTransaction();
@@ -77,6 +81,7 @@ internal static class CihazStoku
 
     public static void Sil(DataRow cihaz)
     {
+        YetkiKontrol.IzinIste(IslemYetkisi.Silme);
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
         using var islem = baglanti.BeginTransaction();

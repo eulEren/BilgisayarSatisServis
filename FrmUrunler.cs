@@ -1,3 +1,4 @@
+using BilgisayarSatisServis.Guvenlik;
 using System.Data;
 using System.Text;
 using BilgisayarSatisServis.Veritabani;
@@ -42,6 +43,16 @@ public partial class FrmUrunler : Form
         }
     }
 
+    private void ButonlariAyarla(bool secili)
+    {
+        var kullanici = Oturum.AktifKullanici;
+        bool admin = kullanici?.AdminMi == true;
+        btnEkle.Enabled = !secili && urunler != null && (admin || kullanici?.Ekleme == true);
+        btnGuncelle.Enabled = secili && (admin || kullanici?.Guncelleme == true);
+        btnSil.Enabled = secili && (admin || kullanici?.Silme == true);
+        btnCsvAl.Enabled = btnCsvAktar.Enabled = admin && urunler != null;
+    }
+
     private DataRow? SeciliUrun()
     {
         if (urunler == null || dgvUrunler.SelectedRows.Count == 0)
@@ -65,9 +76,7 @@ public partial class FrmUrunler : Form
         txtTur.Text = urun["BilgisayarTuru"].ToString();
         numFiyat.Value = urun.Field<decimal>("GuncelFiyat");
         numGaranti.Value = urun.Field<short>("GarantiAy");
-        btnEkle.Enabled = false;
-        btnGuncelle.Enabled = true;
-        btnSil.Enabled = true;
+        ButonlariAyarla(true);
     }
 
     private void AlanlariTemizle()
@@ -78,9 +87,7 @@ public partial class FrmUrunler : Form
         txtTur.Clear();
         numFiyat.Value = 0;
         numGaranti.Value = 0;
-        btnEkle.Enabled = urunler != null;
-        btnGuncelle.Enabled = false;
-        btnSil.Enabled = false;
+        ButonlariAyarla(false);
     }
 
     private void SecimiTemizle()
@@ -227,5 +234,8 @@ public partial class FrmUrunler : Form
             mesaj = "Ürün değiştirildi veya silindi. Listeyi yenileyip tekrar seçin.";
         }
         MessageBox.Show(this, mesaj, "Ürün kataloğu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        // Admin için CSV klasörünün yazma izni de aynı hatayı verebilir.
+        if (ex is UnauthorizedAccessException && Oturum.AktifKullanici?.AdminMi != true)
+            DialogResult = DialogResult.Cancel;
     }
 }

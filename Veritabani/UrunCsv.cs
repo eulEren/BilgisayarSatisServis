@@ -1,3 +1,4 @@
+using BilgisayarSatisServis.Guvenlik;
 using System.Data;
 using System.Globalization;
 using System.Text;
@@ -19,6 +20,7 @@ internal static class UrunCsv
 
     public static void DisaAktar(string yol, DataTable urunler)
     {
+        YetkiKontrol.AdminIste();
         using var dosya = new StreamWriter(yol, false, Encoding.UTF8);
         dosya.WriteLine(Baslik);
         foreach (DataRow urun in urunler.Rows)
@@ -32,6 +34,7 @@ internal static class UrunCsv
 
     public static int IceAktar(string yol)
     {
+        YetkiKontrol.AdminIste();
         // .NET'in hazır CSV okuyucusu tırnak içindeki ayraçları ve satır sonlarını korur.
         using var dosya = new TextFieldParser(yol, new UTF8Encoding(false, true));
         string baslik = dosya.ReadLine() ?? "";
@@ -74,7 +77,8 @@ internal static class UrunCsv
 
                 using var komut = baglanti.CreateCommand();
                 komut.Transaction = islem;
-                UrunKatalogu.Kaydet(komut, null, alan[0], alan[1], alan[2], alan[3], fiyat, garanti);
+                UrunKatalogu.KomutuHazirla(komut, null, alan[0], alan[1], alan[2], alan[3], fiyat, garanti);
+                komut.ExecuteNonQuery();
                 adet++;
             }
             catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)

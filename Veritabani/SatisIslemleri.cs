@@ -1,3 +1,4 @@
+using BilgisayarSatisServis.Guvenlik;
 using System.Data;
 using Microsoft.Data.SqlClient;
 
@@ -7,6 +8,7 @@ internal static class SatisIslemleri
 {
     private static DataTable Listele(string sorgu, int? satisID = null)
     {
+        YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
         using var baglanti = Baglanti.BaglantiGetir();
         using var da = new SqlDataAdapter(sorgu, baglanti);
         if (satisID != null)
@@ -61,6 +63,7 @@ internal static class SatisIslemleri
 
     public static int Kaydet(int musteriID, string odeme, DataTable sepet)
     {
+        YetkiKontrol.IzinIste(IslemYetkisi.Ekleme);
         if (sepet.Rows.Count == 0)
             throw new InvalidOperationException("Sepete cihaz ekleyin.");
         if (odeme != "Nakit" && odeme != "Kart")
@@ -108,6 +111,7 @@ internal static class SatisIslemleri
 
     public static void IptalEt(int satisID)
     {
+        YetkiKontrol.IzinIste(IslemYetkisi.Silme);
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
         using var islem = baglanti.BeginTransaction();

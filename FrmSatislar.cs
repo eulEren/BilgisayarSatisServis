@@ -1,3 +1,4 @@
+using BilgisayarSatisServis.Guvenlik;
 using System.Data;
 using BilgisayarSatisServis.Veritabani;
 
@@ -55,8 +56,9 @@ public partial class FrmSatislar : Form
         catch (Exception ex)
         {
             dgvStok.DataSource = null;
-            MessageBox.Show(this, ex.Message, "Stok yüklenemedi");
+            HataGoster(ex, "Stok yüklenemedi");
         }
+        ToplamiGoster();
     }
 
     private void btnYenile_Click(object? sender, EventArgs e)
@@ -66,7 +68,6 @@ public partial class FrmSatislar : Form
             return;
 
         sepet.Clear();
-        ToplamiGoster();
         StokYenile();
     }
 
@@ -103,8 +104,11 @@ public partial class FrmSatislar : Form
     private void ToplamiGoster()
     {
         lblToplam.Text = $"Toplam   {SatisIslemleri.Toplam(sepet):N2} ₺";
+        var kullanici = Oturum.AktifKullanici;
+        bool satisYapabilir = kullanici?.AdminMi == true || kullanici?.Ekleme == true;
+        btnEkle.Enabled = satisYapabilir && dgvStok.Rows.Count > 0;
         btnCikar.Enabled = sepet.Rows.Count > 0;
-        btnKaydet.Enabled = sepet.Rows.Count > 0;
+        btnKaydet.Enabled = satisYapabilir && sepet.Rows.Count > 0;
     }
 
     private void btnKaydet_Click(object? sender, EventArgs e)
@@ -126,7 +130,7 @@ public partial class FrmSatislar : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Satış kaydedilemedi");
+            HataGoster(ex, "Satış kaydedilemedi");
         }
     }
 
@@ -134,6 +138,8 @@ public partial class FrmSatislar : Form
     {
         if (sekmeler.SelectedIndex == 1)
             GecmisiYenile();
+        else
+            ToplamiGoster();
     }
 
     private void GecmisiYenile()
@@ -147,7 +153,7 @@ public partial class FrmSatislar : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Satışlar yüklenemedi");
+            HataGoster(ex, "Satışlar yüklenemedi");
         }
     }
 
@@ -162,11 +168,13 @@ public partial class FrmSatislar : Form
             var hucreler = dgvSatislar.SelectedRows[0].Cells;
             int satisID = Convert.ToInt32(hucreler["SatisID"].Value);
             dgvDetay.DataSource = SatisIslemleri.Detaylar(satisID);
-            btnIptal.Enabled = Convert.ToString(hucreler["Durum"].Value) == "Gecerli";
+            var kullanici = Oturum.AktifKullanici;
+            bool iptalEdebilir = kullanici?.AdminMi == true || kullanici?.Silme == true;
+            btnIptal.Enabled = iptalEdebilir && Convert.ToString(hucreler["Durum"].Value) == "Gecerli";
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Satış detayları yüklenemedi");
+            HataGoster(ex, "Satış detayları yüklenemedi");
         }
     }
 
@@ -186,8 +194,16 @@ public partial class FrmSatislar : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Satış iptal edilemedi");
+            HataGoster(ex, "Satış iptal edilemedi");
         }
-        GecmisiYenile();
+        if (DialogResult == DialogResult.None)
+            GecmisiYenile();
+    }
+
+    private void HataGoster(Exception ex, string baslik)
+    {
+        MessageBox.Show(this, ex.Message, baslik);
+        if (ex is UnauthorizedAccessException)
+            DialogResult = DialogResult.Cancel;
     }
 }

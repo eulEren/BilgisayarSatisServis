@@ -1,3 +1,4 @@
+using BilgisayarSatisServis.Guvenlik;
 using System.Data;
 using BilgisayarSatisServis.Veritabani;
 using Microsoft.Data.SqlClient;
@@ -48,6 +49,15 @@ public partial class FrmCihazlar : Form
         }
     }
 
+    private void ButonlariAyarla(bool secili)
+    {
+        var kullanici = Oturum.AktifKullanici;
+        bool admin = kullanici?.AdminMi == true;
+        btnEkle.Enabled = !secili && cmbUrun.Items.Count > 0 && (admin || kullanici?.Ekleme == true);
+        btnGuncelle.Enabled = secili && (admin || kullanici?.Guncelleme == true);
+        btnSil.Enabled = secili && (admin || kullanici?.Silme == true);
+    }
+
     private DataRow? SeciliCihaz()
     {
         if (cihazTablosu == null || dgvCihazlar.SelectedRows.Count == 0)
@@ -60,8 +70,7 @@ public partial class FrmCihazlar : Form
     private void dgvCihazlar_SelectionChanged(object? sender, EventArgs e)
     {
         var cihaz = SeciliCihaz();
-        btnGuncelle.Enabled = btnSil.Enabled = cihaz != null;
-        btnEkle.Enabled = cihaz == null && cmbUrun.Items.Count > 0;
+        ButonlariAyarla(cihaz != null);
         cmbUrun.SelectedIndex = -1;
         txtSeriNo.Clear();
         if (cihaz != null)
@@ -77,8 +86,7 @@ public partial class FrmCihazlar : Form
         dgvCihazlar.ClearSelection();
         cmbUrun.SelectedIndex = -1;
         txtSeriNo.Clear();
-        btnGuncelle.Enabled = btnSil.Enabled = false;
-        btnEkle.Enabled = cmbUrun.Items.Count > 0;
+        ButonlariAyarla(false);
     }
 
     private void btnYeni_Click(object? sender, EventArgs e)
@@ -144,5 +152,7 @@ public partial class FrmCihazlar : Form
         if (ex is SqlException hata && (hata.Number == 2601 || hata.Number == 2627))
             mesaj = "Bu seri numarası zaten kayıtlı.";
         MessageBox.Show(this, mesaj, "Cihaz stoku", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        if (ex is UnauthorizedAccessException)
+            DialogResult = DialogResult.Cancel;
     }
 }

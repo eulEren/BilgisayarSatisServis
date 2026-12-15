@@ -1,3 +1,4 @@
+using BilgisayarSatisServis.Guvenlik;
 using System.Data;
 using Microsoft.Data.SqlClient;
 
@@ -7,6 +8,7 @@ internal static class UrunKatalogu
 {
     public static DataTable Listele()
     {
+        YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
         using var baglanti = Baglanti.BaglantiGetir();
         using var da = new SqlDataAdapter(
             "SELECT UrunID, ModelKodu, Marka, Model, BilgisayarTuru, GuncelFiyat, GarantiAy " +
@@ -37,14 +39,21 @@ internal static class UrunKatalogu
     public static void Kaydet(DataRow? secilenUrun, string kod, string marka, string model,
         string tur, decimal fiyat, short garantiAy)
     {
+        if (secilenUrun == null)
+            YetkiKontrol.IzinIste(IslemYetkisi.Ekleme);
+        else
+            YetkiKontrol.IzinIste(IslemYetkisi.Guncelleme);
+
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
         using var komut = baglanti.CreateCommand();
-        Kaydet(komut, secilenUrun, kod, marka, model, tur, fiyat, garantiAy);
+        KomutuHazirla(komut, secilenUrun, kod, marka, model, tur, fiyat, garantiAy);
+        if (komut.ExecuteNonQuery() == 0)
+            throw new DBConcurrencyException();
     }
 
     // CSV içe aktarımı da aynı sorguyu kendi işlemi içinde kullanır.
-    internal static void Kaydet(SqlCommand komut, DataRow? secilenUrun, string kod, string marka,
+    internal static void KomutuHazirla(SqlCommand komut, DataRow? secilenUrun, string kod, string marka,
         string model, string tur, decimal fiyat, short garantiAy)
     {
         if (secilenUrun == null)
@@ -66,12 +75,11 @@ internal static class UrunKatalogu
         komut.Parameters.Add("@BilgisayarTuru", SqlDbType.NVarChar, 12).Value = tur;
         komut.Parameters.Add("@GuncelFiyat", SqlDbType.Decimal).Value = fiyat;
         komut.Parameters.Add("@GarantiAy", SqlDbType.SmallInt).Value = garantiAy;
-        if (komut.ExecuteNonQuery() == 0)
-            throw new DBConcurrencyException();
     }
 
     public static void Sil(DataRow urun)
     {
+        YetkiKontrol.IzinIste(IslemYetkisi.Silme);
         using var baglanti = Baglanti.BaglantiGetir();
         using var komut = new SqlCommand("DELETE FROM dbo.Urunler" + UrunKosulu, baglanti);
         EskiDegerleriEkle(komut, urun);
