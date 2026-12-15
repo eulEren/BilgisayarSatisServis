@@ -1038,71 +1038,57 @@ namespace BilgisayarSatisServis
                 if (!SilmeYetkisiniKontrolEt(true))
                     return;
 
-                using SqlConnection baglanti = Baglanti.BaglantiGetir();
+                using SqlConnection baglanti =
+                    Baglanti.BaglantiGetir();
+
                 baglanti.Open();
 
                 using SqlTransaction transaction =
                     baglanti.BeginTransaction(IsolationLevel.Serializable);
 
                 string sorgu = @"
-                    SET NOCOUNT ON;
-                    SET XACT_ABORT ON;
+            SET NOCOUNT ON;
+            SET XACT_ABORT ON;
 
-                    IF NOT EXISTS
-                    (
-                        SELECT 1
-                        FROM dbo.ServisKayitlari WITH (UPDLOCK, HOLDLOCK)
-                        WHERE ServisID = @ServisID
-                    )
-                        THROW 50010, N'Servis kaydi bulunamadi.', 1;
+            IF NOT EXISTS
+            (
+                SELECT 1
+                FROM dbo.ServisKayitlari WITH (UPDLOCK, HOLDLOCK)
+                WHERE ServisID = @ServisID
+            )
+                THROW 50010, N'Servis kaydi bulunamadi.', 1;
 
-                    IF EXISTS
-                    (
-                        SELECT 1
-                        FROM dbo.ServisParcalari WITH (UPDLOCK, HOLDLOCK)
-                        WHERE ServisID = @ServisID
-                    )
-                        THROW 50011, N'Parca kullanilan servis kaydi silinemez.', 1;
+            DECLARE @OncekiArsivSayisi BIGINT;
 
-                    IF NOT EXISTS
-                    (
-                        SELECT 1
-                        FROM sys.triggers
-                        WHERE object_id =
-                            OBJECT_ID(N'dbo.tr_servisarsiv')
-                        AND parent_id =
-                            OBJECT_ID(N'dbo.ServisKayitlari')
-                        AND is_disabled = 0
-                        AND is_instead_of_trigger = 1
-                    )
-                        THROW 50012, N'Arsivleme triggeri aktif degil.', 1;
+            SELECT @OncekiArsivSayisi = COUNT_BIG(*)
+            FROM dbo.SilinmisServisKayitlari
+            WITH (UPDLOCK, HOLDLOCK)
+            WHERE ServisID = @ServisID;
 
-                    DECLARE @OncekiArsivSayisi BIGINT;
+            BEGIN TRY
+                 DELETE FROM dbo.ServisKayitlari
+                 WHERE ServisID = @ServisID;
+            END TRY
+            BEGIN CATCH
+                THROW;
+            END CATCH;
 
-                    SELECT @OncekiArsivSayisi = COUNT_BIG(*)
-                    FROM dbo.SilinmisServisKayitlari
-                    WITH (UPDLOCK, HOLDLOCK)
-                    WHERE ServisID = @ServisID;
+            IF EXISTS
+            (
+                SELECT 1
+                FROM dbo.ServisKayitlari
+                WHERE ServisID = @ServisID
+            )
+                THROW 50013, N'Servis kaydi silinemedi.', 1;
 
-                    DELETE FROM dbo.ServisKayitlari
-                    WHERE ServisID = @ServisID;
-
-                    IF EXISTS
-                    (
-                        SELECT 1
-                        FROM dbo.ServisKayitlari
-                        WHERE ServisID = @ServisID
-                    )
-                        THROW 50013, N'Servis kaydi silinemedi.', 1;
-
-                    IF
-                    (
-                        SELECT COUNT_BIG(*)
-                        FROM dbo.SilinmisServisKayitlari
-                        WHERE ServisID = @ServisID
-                    ) <> @OncekiArsivSayisi + 1
-                        THROW 50014, N'Servis kaydi arsivlenemedi.', 1;
-                ";
+            IF
+            (
+                SELECT COUNT_BIG(*)
+                FROM dbo.SilinmisServisKayitlari
+                WHERE ServisID = @ServisID
+            ) <> @OncekiArsivSayisi + 1
+                THROW 50014, N'Servis kaydi arsivlenemedi.', 1;
+        ";
 
                 using SqlCommand komut = new SqlCommand(
                     sorgu, baglanti, transaction);
@@ -1111,6 +1097,7 @@ namespace BilgisayarSatisServis
                     .Value = servisID;
 
                 komut.ExecuteNonQuery();
+
                 transaction.Commit();
             }
             catch (Exception ex)
