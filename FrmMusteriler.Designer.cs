@@ -1,6 +1,6 @@
 ﻿namespace BilgisayarSatisServis
 {
-    partial class Form1
+    partial class FrmMusteriler
     {
         /// <summary>
         ///  Required designer variable.

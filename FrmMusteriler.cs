@@ -3,10 +3,10 @@ using BilgisayarSatisServis.Veritabani;
 using System.Data;
 namespace BilgisayarSatisServis
 {
-    public partial class Form1 : Form
+    public partial class FrmMusteriler : Form
     {
         private int secilenMusteriID = 0;
-        public Form1()
+        public FrmMusteriler()
         {
             InitializeComponent();
         }
