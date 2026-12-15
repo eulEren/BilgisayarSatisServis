@@ -79,7 +79,7 @@ partial class FrmSatislar
         cmbOdeme.Size = new Size(175, 24);
         cmbOdeme.TabIndex = 3;
         cmbOdeme.DropDownStyle = ComboBoxStyle.DropDownList;
-        cmbOdeme.Items.AddRange(new object[] { "Nakit", "Kredi Kartı", "Havale" });
+        cmbOdeme.Items.AddRange(new object[] { "Nakit", "Kart" });
 
         btnYenile.Name = "btnYenile";
         btnYenile.Location = new Point(707, 30);

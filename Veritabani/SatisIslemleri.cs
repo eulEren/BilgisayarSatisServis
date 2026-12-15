@@ -33,10 +33,15 @@ internal static class SatisIslemleri
 
     public static DataTable Gecmis()
     {
-        return Listele("SELECT s.SatisID, s.SatisTarihi AS Tarih, CONCAT(m.Ad, ' ', m.Soyad) AS [Müşteri], " +
-            "s.OdemeTuru AS [Ödeme], s.ToplamTutar AS Tutar, s.Durum " +
-            "FROM dbo.Satislar s JOIN dbo.Musteriler m ON m.MusteriID = s.MusteriID " +
-            "ORDER BY s.SatisID DESC");
+        return Listele("""
+            SELECT s.SatisID, s.SatisTarihi AS Tarih, CONCAT(m.Ad, ' ', m.Soyad) AS [Müşteri],
+                   s.OdemeYontemi AS [Ödeme], COALESCE(SUM(d.BirimFiyat), 0) AS Tutar, s.Durum
+            FROM dbo.Satislar s
+            JOIN dbo.Musteriler m ON m.MusteriID = s.MusteriID
+            LEFT JOIN dbo.SatisDetaylari d ON d.SatisID = s.SatisID
+            GROUP BY s.SatisID, s.SatisTarihi, m.Ad, m.Soyad, s.OdemeYontemi, s.Durum
+            ORDER BY s.SatisID DESC
+            """);
     }
 
     public static DataTable Detaylar(int satisID)
@@ -56,20 +61,21 @@ internal static class SatisIslemleri
 
     public static int Kaydet(int musteriID, string odeme, DataTable sepet)
     {
-        if (sepet.Rows.Count == 0 || string.IsNullOrWhiteSpace(odeme))
-            throw new InvalidOperationException("Sepete cihaz ekleyin ve ödeme türünü seçin.");
+        if (sepet.Rows.Count == 0)
+            throw new InvalidOperationException("Sepete cihaz ekleyin.");
+        if (odeme != "Nakit" && odeme != "Kart")
+            throw new InvalidOperationException("Ödeme yöntemi olarak Nakit veya Kart seçin.");
 
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
         // Commit öncesinde hata olursa using, satışın tamamını geri alır.
         using var islem = baglanti.BeginTransaction();
         using var satis = new SqlCommand(
-            "INSERT INTO dbo.Satislar (MusteriID, SatisTarihi, OdemeTuru, ToplamTutar, Durum) " +
-            "VALUES (@MusteriID, GETDATE(), @Odeme, @Tutar, N'Gecerli'); " +
+            "INSERT INTO dbo.Satislar (MusteriID, OdemeYontemi) " +
+            "VALUES (@MusteriID, @OdemeYontemi); " +
             "SELECT CAST(SCOPE_IDENTITY() AS int);", baglanti, islem);
         satis.Parameters.Add("@MusteriID", SqlDbType.Int).Value = musteriID;
-        satis.Parameters.Add("@Odeme", SqlDbType.NVarChar).Value = odeme;
-        satis.Parameters.Add("@Tutar", SqlDbType.Decimal).Value = Toplam(sepet);
+        satis.Parameters.Add("@OdemeYontemi", SqlDbType.NVarChar, 10).Value = odeme;
         int satisID = Convert.ToInt32(satis.ExecuteScalar());
 
         foreach (DataRow cihaz in sepet.Rows)
