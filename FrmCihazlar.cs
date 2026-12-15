@@ -17,6 +17,18 @@ public partial class FrmCihazlar : Form
     private void FrmCihazlar_Shown(object? sender, EventArgs e) => Listele();
     private void btnYenile_Click(object? sender, EventArgs e) => Listele();
 
+    private void IslemSonrasiListeyiYenile(string sonuc)
+    {
+        // Kayıt başarılı olsa bile okuma izni kaldırılmış olabilir.
+        ListeyiTemizle();
+        lblSonuc.Text = sonuc;
+
+        if (YetkiKontrol.IzinVarMi(IslemYetkisi.Okuma))
+            Listele(sonuc);
+        else
+            lblSonuc.Text = sonuc.TrimEnd() + " Okuma izniniz olmadığı için liste temizlendi.";
+    }
+
     private void Listele(string sonuc = "")
     {
         try
@@ -40,13 +52,18 @@ public partial class FrmCihazlar : Form
         }
         catch (Exception ex)
         {
-            cmbUrun.DataSource = null;
-            cihazTablosu = null;
-            dgvCihazlar.DataSource = null;
-            YeniKayit();
+            ListeyiTemizle();
             lblSonuc.Text = sonuc + "Stok okunamadı. Listeyi yenileyerek tekrar deneyin.";
             HataGoster(ex);
         }
+    }
+
+    private void ListeyiTemizle()
+    {
+        cmbUrun.DataSource = null;
+        cihazTablosu = null;
+        dgvCihazlar.DataSource = null;
+        YeniKayit();
     }
 
     private void ButonlariAyarla(bool secili)
@@ -119,7 +136,7 @@ public partial class FrmCihazlar : Form
                 CihazStoku.Ekle(urunID, seriNo);
             else
                 CihazStoku.Guncelle(cihaz, urunID, seriNo);
-            Listele(cihaz == null ? "Cihaz stoka eklendi. " : "Cihaz güncellendi. ");
+            IslemSonrasiListeyiYenile(cihaz == null ? "Cihaz stoka eklendi. " : "Cihaz güncellendi. ");
         }
         catch (Exception ex)
         {
@@ -138,7 +155,7 @@ public partial class FrmCihazlar : Form
         try
         {
             CihazStoku.Sil(cihaz);
-            Listele("Cihaz silindi. ");
+            IslemSonrasiListeyiYenile("Cihaz silindi. ");
         }
         catch (Exception ex)
         {

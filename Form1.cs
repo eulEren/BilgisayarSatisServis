@@ -1,3 +1,4 @@
+using BilgisayarSatisServis.Guvenlik;
 using Microsoft.Data.SqlClient;
 using BilgisayarSatisServis.Veritabani;
 using System.Data;
@@ -12,20 +13,33 @@ namespace BilgisayarSatisServis
 
         private void btnSatislar_Click(object? sender, EventArgs e)
         {
-            using var form = new FrmSatislar();
-            form.ShowDialog(this);
+            ModulAc(new FrmSatislar());
         }
 
         private void btnCihazlar_Click(object? sender, EventArgs e)
         {
-            using var form = new FrmCihazlar();
-            form.ShowDialog(this);
+            ModulAc(new FrmCihazlar());
         }
 
         private void btnUrunler_Click(object? sender, EventArgs e)
         {
-            using var form = new FrmUrunler();
-            form.ShowDialog(this);
+            ModulAc(new FrmUrunler());
+        }
+
+        private void ModulAc(Form ekran)
+        {
+            using (ekran)
+            {
+                try
+                {
+                    YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
+                    ekran.ShowDialog(this);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, ex.Message, "Ekran açılamadı");
+                }
+            }
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -47,8 +61,10 @@ namespace BilgisayarSatisServis
 
         private void MusterileriListele()
         {
+            dgvMusteriler.DataSource = null;
             try
             {
+                YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
                 using (SqlConnection baglanti = Baglanti.BaglantiGetir())
                 {
                     baglanti.Open();
@@ -117,6 +133,7 @@ namespace BilgisayarSatisServis
 
             try
             {
+                YetkiKontrol.IzinIste(IslemYetkisi.Ekleme);
                 using (SqlConnection baglanti = Baglanti.BaglantiGetir())
                 {
                     baglanti.Open();
@@ -152,8 +169,9 @@ namespace BilgisayarSatisServis
                 txtTelefon.Clear();
                 txtEposta.Clear();
 
-                // Listeyi yenile
-                MusterileriListele();
+                dgvMusteriler.DataSource = null;
+                if (YetkiKontrol.IzinVarMi(IslemYetkisi.Okuma))
+                    MusterileriListele();
             }
             catch (Exception ex)
             {

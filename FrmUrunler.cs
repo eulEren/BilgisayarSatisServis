@@ -19,6 +19,20 @@ public partial class FrmUrunler : Form
     private void FrmUrunler_Shown(object? sender, EventArgs e) => Listele();
     private void btnListele_Click(object? sender, EventArgs e) => Listele();
 
+    private void IslemSonrasiListeyiYenile(string sonuc, bool aramayiTemizle = false)
+    {
+        // Kayıt başarılı olsa bile okuma izni kaldırılmış olabilir.
+        ListeyiTemizle();
+        lblDurum.Text = sonuc;
+        if (aramayiTemizle)
+            txtArama.Clear();
+
+        if (YetkiKontrol.IzinVarMi(IslemYetkisi.Okuma))
+            Listele(sonuc);
+        else
+            lblDurum.Text = sonuc.TrimEnd() + " Okuma izniniz olmadığı için liste temizlendi.";
+    }
+
     private void Listele(string sonuc = "")
     {
         try
@@ -35,12 +49,17 @@ public partial class FrmUrunler : Form
         }
         catch (Exception ex)
         {
-            urunler = null;
-            dgvUrunler.DataSource = null;
-            AlanlariTemizle();
+            ListeyiTemizle();
             lblDurum.Text = sonuc + " Katalog yüklenemedi. Listeyi yenile düğmesiyle tekrar deneyin.";
             HataGoster(ex);
         }
+    }
+
+    private void ListeyiTemizle()
+    {
+        urunler = null;
+        dgvUrunler.DataSource = null;
+        AlanlariTemizle();
     }
 
     private void ButonlariAyarla(bool secili)
@@ -156,7 +175,7 @@ public partial class FrmUrunler : Form
         {
             UrunKatalogu.Kaydet(secili, txtModelKodu.Text.Trim(), txtMarka.Text.Trim(),
                 txtModel.Text.Trim(), txtTur.Text.Trim(), numFiyat.Value, (short)numGaranti.Value);
-            Listele(secili == null ? "Ürün eklendi." : "Ürün güncellendi.");
+            IslemSonrasiListeyiYenile(secili == null ? "Ürün eklendi." : "Ürün güncellendi.");
         }
         catch (Exception ex)
         {
@@ -174,7 +193,7 @@ public partial class FrmUrunler : Form
         try
         {
             UrunKatalogu.Sil(urun);
-            Listele("Ürün silindi.");
+            IslemSonrasiListeyiYenile("Ürün silindi.");
         }
         catch (Exception ex)
         {
@@ -210,8 +229,7 @@ public partial class FrmUrunler : Form
         try
         {
             int adet = UrunCsv.IceAktar(dosya.FileName);
-            txtArama.Clear();
-            Listele($"{adet} ürün içe aktarıldı.");
+            IslemSonrasiListeyiYenile($"{adet} ürün içe aktarıldı.", aramayiTemizle: true);
         }
         catch (Exception ex)
         {

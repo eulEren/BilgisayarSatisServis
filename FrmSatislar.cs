@@ -126,7 +126,7 @@ public partial class FrmSatislar : Form
             ToplamiGoster();
             cmbOdeme.SelectedIndex = -1;
             MessageBox.Show(this, $"{satisID} numaralı satış kaydedildi.");
-            StokYenile();
+            IslemSonrasiListeyiYenile();
         }
         catch (Exception ex)
         {
@@ -190,14 +190,41 @@ public partial class FrmSatislar : Form
         {
             SatisIslemleri.IptalEt(satisID);
             MessageBox.Show(this, "Satış iptal edildi. Cihazlar stoğa döndü.");
-            StokYenile();
+            IslemSonrasiListeyiYenile();
         }
         catch (Exception ex)
         {
             HataGoster(ex, "Satış iptal edilemedi");
+            if (DialogResult == DialogResult.None)
+                GecmisiYenile();
         }
-        if (DialogResult == DialogResult.None)
-            GecmisiYenile();
+    }
+
+    private void IslemSonrasiListeyiYenile()
+    {
+        try
+        {
+            if (YetkiKontrol.IzinVarMi(IslemYetkisi.Okuma))
+            {
+                StokYenile();
+                if (sekmeler.SelectedIndex == 1 && DialogResult == DialogResult.None)
+                    GecmisiYenile();
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            HataGoster(ex, "İşlem tamamlandı ancak liste yenilenemedi");
+        }
+
+        cmbMusteri.DataSource = null;
+        cmbOdeme.SelectedIndex = -1;
+        dgvStok.DataSource = null;
+        dgvSatislar.DataSource = null;
+        dgvDetay.DataSource = null;
+        btnIptal.Enabled = false;
+        sepet.Clear();
+        ToplamiGoster();
     }
 
     private void HataGoster(Exception ex, string baslik)
