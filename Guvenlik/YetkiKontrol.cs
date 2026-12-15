@@ -12,8 +12,14 @@ public static class YetkiKontrol
 {
     public static Kullanici OturumuYenile()
     {
-        Kullanici onceki = Oturum.AktifKullanici
-            ?? throw new UnauthorizedAccessException("Önce kullanıcı girişi yapmalısınız.");
+
+        Kullanici? onceki = Oturum.AktifKullanici;
+
+        if (onceki == null)
+        {
+            throw new UnauthorizedAccessException("Önce kullanıcı girişi yapmalısınız.");
+        }
+
 
         // Bağlantı hatası üst katmana gider. Böylece eski yetki bilgisiyle izin verilmez.
         Kullanici? guncel = KullaniciIslemleri.GuncelKullaniciGetir(onceki.KullaniciID);

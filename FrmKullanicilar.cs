@@ -16,72 +16,40 @@ namespace BilgisayarSatisServis
             InitializeComponent();
         }
 
+
         private void FrmKullanicilar_Shown(object? sender, EventArgs e)
         {
-            IslemiCalistir(ListeyiYukle);
+            IslemiCalistir("Liste");
         }
 
         private void btnYenile_Click(object? sender, EventArgs e)
         {
-            IslemiCalistir(ListeyiYukle);
+            IslemiCalistir("Liste");
         }
 
         private void btnYeni_Click(object? sender, EventArgs e)
         {
-            IslemiCalistir(() =>
-            {
-                AlanlariTemizle();
-                lblDurum.Text = "Yeni kullanıcı bilgilerini doldurup Ekle düğmesini kullanın.";
-            });
+            IslemiCalistir("Yeni");
+
             if (!IsDisposed)
                 txtKullaniciAdi.Focus();
         }
 
         private void btnEkle_Click(object? sender, EventArgs e)
         {
-            IslemiCalistir(() =>
-            {
-                Kullanici kullanici = AlanlardanKullaniciOku();
-                kullanici.KullaniciID = 0;
-                string parola = ParolayiOku(yeniHesap: true)!;
-                KullaniciIslemleri.KullaniciEkle(kullanici, parola);
-                KayittanSonraListeyiYenile("Kullanıcı eklendi.");
-            });
+            IslemiCalistir("Ekle");
         }
 
         private void btnGuncelle_Click(object? sender, EventArgs e)
         {
-            IslemiCalistir(() =>
-            {
-                if (!seciliKullaniciId.HasValue)
-                    throw new ArgumentException("Önce listeden güncellenecek kullanıcıyı seçin.");
-
-                Kullanici kullanici = AlanlardanKullaniciOku();
-                kullanici.KullaniciID = seciliKullaniciId.Value;
-                string? yeniParola = ParolayiOku(yeniHesap: false);
-                KullaniciIslemleri.KullaniciGuncelle(kullanici, yeniParola);
-                KayittanSonraListeyiYenile("Kullanıcı güncellendi.");
-            });
+            IslemiCalistir("Guncelle");
         }
 
         private void btnSil_Click(object? sender, EventArgs e)
         {
-            IslemiCalistir(() =>
-            {
-                if (!seciliKullaniciId.HasValue)
-                    throw new ArgumentException("Önce listeden silinecek kullanıcıyı seçin.");
-
-                DialogResult onay = MessageBox.Show(this,
-                    $"‘{seciliKullaniciAdi}’ kullanıcısını silmek istiyor musunuz?\nBu hesapla yeniden giriş yapılamayacaktır.",
-                    "Kullanıcı silme onayı", MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-                if (onay != DialogResult.Yes)
-                    return;
-
-                KullaniciIslemleri.KullaniciSil(seciliKullaniciId.Value);
-                KayittanSonraListeyiYenile("Kullanıcı silindi.");
-            }, silmeIslemi: true);
+            IslemiCalistir("Sil");
         }
+
 
         private void btnKapat_Click(object? sender, EventArgs e)
         {
@@ -115,8 +83,14 @@ namespace BilgisayarSatisServis
             if (listeYukleniyor || dgvKullanicilar.SelectedRows.Count != 1)
                 return;
 
-            if (dgvKullanicilar.SelectedRows[0].DataBoundItem is not DataRowView satir)
+
+            DataRowView? satir = dgvKullanicilar.SelectedRows[0].DataBoundItem as DataRowView;
+
+            if (satir == null)
+            {
                 return;
+            }
+
 
             seciliKullaniciId = Convert.ToInt32(satir["KullaniciID"]);
             seciliKullaniciAdi = Convert.ToString(satir["KullaniciAdi"]) ?? string.Empty;
@@ -241,7 +215,7 @@ namespace BilgisayarSatisServis
             }
         }
 
-        private void IslemiCalistir(Action islem, bool silmeIslemi = false)
+        private void IslemiCalistir(string islem)
         {
             if (islemSuruyor)
                 return;
@@ -251,7 +225,63 @@ namespace BilgisayarSatisServis
             {
                 // Ekranı açmak yeterli değildir; işlem anındaki yetki yeniden okunur.
                 YetkiKontrol.AdminIste();
-                islem();
+
+                if (islem == "Liste")
+                {
+                    ListeyiYukle();
+                }
+                else if (islem == "Yeni")
+                {
+                    AlanlariTemizle();
+                    lblDurum.Text = "Yeni kullanıcı bilgilerini doldurup Ekle düğmesini kullanın.";
+                }
+                else if (islem == "Ekle")
+                {
+                    Kullanici kullanici = AlanlardanKullaniciOku();
+                    kullanici.KullaniciID = 0;
+
+                    string? parola = ParolayiOku(true);
+
+                    if (parola == null)
+                        throw new ArgumentException("Yeni kullanıcı için parola gereklidir.");
+
+                    KullaniciIslemleri.KullaniciEkle(kullanici, parola);
+                    KayittanSonraListeyiYenile("Kullanıcı eklendi.");
+                }
+                else if (islem == "Guncelle")
+                {
+                    if (!seciliKullaniciId.HasValue)
+                        throw new ArgumentException("Önce listeden güncellenecek kullanıcıyı seçin.");
+
+                    Kullanici kullanici = AlanlardanKullaniciOku();
+                    kullanici.KullaniciID = seciliKullaniciId.Value;
+
+                    string? yeniParola = ParolayiOku(false);
+
+                    KullaniciIslemleri.KullaniciGuncelle(kullanici, yeniParola);
+                    KayittanSonraListeyiYenile("Kullanıcı güncellendi.");
+                }
+                else if (islem == "Sil")
+                {
+                    if (!seciliKullaniciId.HasValue)
+                        throw new ArgumentException("Önce listeden silinecek kullanıcıyı seçin.");
+
+                    DialogResult onay = MessageBox.Show(this,
+                        $"‘{seciliKullaniciAdi}’ kullanıcısını silmek istiyor musunuz?\nBu hesapla yeniden giriş yapılamayacaktır.",
+                        "Kullanıcı silme onayı", MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+
+                    if (onay != DialogResult.Yes)
+                        return;
+
+                    KullaniciIslemleri.KullaniciSil(seciliKullaniciId.Value);
+                    KayittanSonraListeyiYenile("Kullanıcı silindi.");
+                }
+                else
+                {
+                    throw new ArgumentException("Bilinmeyen işlem.");
+                }
+
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -279,7 +309,7 @@ namespace BilgisayarSatisServis
                         "Kullanıcı adı kullanılıyor",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
-                else if (ex.Number == 547 && silmeIslemi)
+                else if (ex.Number == 547 && islem == "Sil")
                 {
                     MessageBox.Show(this,
                         "Bu kullanıcı servis kayıtlarında teknisyen olarak kullanıldığı için silinemiyor. İlgili servis kayıtlarını kontrol edin.",

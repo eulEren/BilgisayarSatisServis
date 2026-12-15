@@ -130,8 +130,14 @@ public static class KullaniciIslemleri
         Kullanici admin = IslemIcinAdminIste(baglanti, islem);
 
         Kullanici yeni = BilgileriHazirla(kullanici);
-        Kullanici onceki = KullaniciGetir(baglanti, islem, yeni.KullaniciID)
-            ?? throw new InvalidOperationException("Güncellenecek kullanıcı bulunamadı. Listeyi yenileyin.");
+
+        Kullanici? onceki = KullaniciGetir(baglanti, islem, yeni.KullaniciID);
+
+        if (onceki == null)
+        {
+            throw new InvalidOperationException("Güncellenecek kullanıcı bulunamadı. Listeyi yenileyin.");
+        }
+
 
         if (AdminAdliHesapMi(onceki) && (yeni.KullaniciAdi != "Admin" || !yeni.AdminMi))
             throw new InvalidOperationException("Admin adlı hesabın kullanıcı adı ve Admin rolü değiştirilemez.");
@@ -145,7 +151,14 @@ public static class KullaniciIslemleri
         // Boş bırakılan parola mevcut tuzu/özeti korur. Boşluklardan oluşan bir
         // metin ise parola girdisidir; trim edilmez ve yeni parola doğrulamasına tabidir.
         bool parolaDegisecek = !string.IsNullOrEmpty(yeniParola);
-        string parolaAlanlari = parolaDegisecek ? ", Tuz = @Tuz, ParolaOzeti = @ParolaOzeti" : string.Empty;
+
+        string parolaAlanlari = "";
+
+        if (parolaDegisecek)
+        {
+            parolaAlanlari = ", Tuz = @Tuz, ParolaOzeti = @ParolaOzeti";
+        }
+
         using SqlCommand komut = new(
             "UPDATE dbo.Kullanicilar SET KullaniciAdi = @KullaniciAdi, Ad = @Ad, " +
             "Soyad = @Soyad, Rol = @Rol, Okuma = @Okuma, Ekleme = @Ekleme, " +
@@ -171,8 +184,14 @@ public static class KullaniciIslemleri
         using SqlTransaction islem = baglanti.BeginTransaction();
         Kullanici admin = IslemIcinAdminIste(baglanti, islem);
 
-        Kullanici silinecek = KullaniciGetir(baglanti, islem, id)
-            ?? throw new InvalidOperationException("Silinecek kullanıcı bulunamadı. Listeyi yenileyin.");
+
+        Kullanici? silinecek = KullaniciGetir(baglanti, islem, id);
+
+        if (silinecek == null)
+        {
+            throw new InvalidOperationException("Silinecek kullanıcı bulunamadı. Listeyi yenileyin.");
+        }
+
         if (id == admin.KullaniciID)
             throw new InvalidOperationException("Kendi hesabınızı silemezsiniz.");
         if (AdminAdliHesapMi(silinecek))
@@ -201,8 +220,16 @@ public static class KullaniciIslemleri
 
     private static Kullanici IslemIcinAdminIste(SqlConnection baglanti, SqlTransaction islem)
     {
-        int id = Oturum.AktifKullanici?.KullaniciID
-            ?? throw new UnauthorizedAccessException("Önce kullanıcı girişi yapmalısınız.");
+
+        Kullanici? aktif = Oturum.AktifKullanici;
+
+        if (aktif == null)
+        {
+            throw new UnauthorizedAccessException("Önce kullanıcı girişi yapmalısınız.");
+        }
+
+        int id = aktif.KullaniciID;
+
 
         KullaniciTablosunuKilitle(baglanti, islem);
         Kullanici? guncel = KullaniciGetir(baglanti, islem, id);
@@ -284,7 +311,14 @@ public static class KullaniciIslemleri
 
     private static string MetniDogrula(string? metin, string alanAdi)
     {
-        string sonuc = metin?.Trim() ?? string.Empty;
+
+        string sonuc = "";
+
+        if (metin != null)
+        {
+            sonuc = metin.Trim();
+        }
+
         if (sonuc.Length == 0 || sonuc.Length > 60)
             throw new ArgumentException($"{alanAdi} 1 ile 60 karakter arasında olmalıdır.");
         return sonuc;

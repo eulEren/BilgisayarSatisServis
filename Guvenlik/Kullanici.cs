@@ -13,6 +13,21 @@ public sealed class Kullanici
     public bool Guncelleme { get; set; }
     public bool Silme { get; set; }
 
-    public bool AdminMi => Rol == "Admin";
-    public string AdSoyad => $"{Ad} {Soyad}".Trim();
+
+    public bool AdminMi
+    {
+        get
+        {
+            return Rol == "Admin";
+        }
+    }
+
+    public string AdSoyad
+    {
+        get
+        {
+            return (Ad + " " + Soyad).Trim();
+        }
+    }
+
 }
