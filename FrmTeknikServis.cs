@@ -1,37 +1,31 @@
-﻿
-using System;
+﻿using System;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using BilgisayarSatisServis.Veritabani;
+using BilgisayarSatisServis.Guvenlik;
 
 namespace BilgisayarSatisServis
 {
     public partial class FrmTeknikServis : Form
     {
-        private readonly Func<bool>? servisSilmeYetkisiKontrolu;
-
         public FrmTeknikServis()
         {
             InitializeComponent();
             Load += FrmTeknikServis_Load;
         }
 
-        public FrmTeknikServis(Func<bool> servisSilmeYetkisiKontrolu)
-            : this()
-        {
-            this.servisSilmeYetkisiKontrolu = servisSilmeYetkisiKontrolu;
-        }
-
         private void FrmTeknikServis_Load(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Okuma))
+                return;
+
             MusterileriGetir();
             TeknisyenleriGetir();
             DurumlariGetir();
             KapsamKararlariniGetir();
             ServisleriListele();
-            SilmeYetkisiniKontrolEt();
         }
 
         // Tarih secme penceresi.
@@ -83,42 +77,92 @@ namespace BilgisayarSatisServis
             pencere.CancelButton = btnIptal;
 
             if (pencere.ShowDialog(this) == DialogResult.OK)
-            {
                 return tarih.Value.Date;
-            }
 
             return null;
         }
 
-        private bool SilmeYetkisiniKontrolEt(bool mesajGoster = false)
+        // Ortak yetki denetiminde yenilenen oturuma gore butonlari ayarlar.
+        private void YetkiButonlariniAyarla(Kullanici? kullanici)
         {
+            bool okuma = kullanici != null &&
+                (kullanici.AdminMi || kullanici.Okuma);
+
+            bool ekleme = okuma && kullanici != null &&
+                (kullanici.AdminMi || kullanici.Ekleme);
+
+            bool guncelleme = okuma && kullanici != null &&
+                (kullanici.AdminMi || kullanici.Guncelleme);
+
+            bool silme = okuma && kullanici != null &&
+                (kullanici.AdminMi || kullanici.Silme);
+
+            btnListele.Enabled = okuma;
+            btnKullanilanParcalar.Enabled = okuma;
+            btnArsiviGoruntule.Enabled = okuma;
+            btnServisEkle.Enabled = ekleme;
+            btnTeknisyenAta.Enabled = guncelleme;
+            btnDurumGuncelle.Enabled = guncelleme;
+            btnKapsamKaydet.Enabled = guncelleme;
+            btnServisBilgileriKaydet.Enabled = guncelleme;
+            btnServisTamamla.Enabled = guncelleme;
+            btnCihazTeslimEt.Enabled = guncelleme;
+            btnServisSil.Enabled = silme;
+        }
+
+        private void OkumaIzniYoksaKapat(string mesaj)
+        {
+            YetkiButonlariniAyarla(null);
+            dgvServisler.DataSource = null;
+            cmbMusteri.DataSource = null;
+            cmbTeknisyen.DataSource = null;
+
+            MessageBox.Show(this, mesaj, "Yetki Kontrolu",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            Close();
+        }
+
+        // Her islemde guncel yetkiyi Emirhan'in ortak sistemiyle denetler.
+        // Teknik servis ekranindaki tum islemler icin okuma yetkisi de gerekir.
+        private bool ServisYetkisiVarMi(IslemYetkisi yetki)
+        {
+            if (IsDisposed || Disposing)
+                return false;
+
             try
             {
-                bool yetki =
-                    servisSilmeYetkisiKontrolu?.Invoke() == true;
-
-                btnServisSil.Enabled = yetki;
-
-                if (!yetki && mesajGoster)
-                {
-                    MessageBox.Show(
-                        "Servis kaydi silme yetkiniz bulunmuyor.");
-                }
-
-                return yetki;
+                YetkiKontrol.IzinIste(yetki);
             }
             catch (Exception ex)
             {
-                btnServisSil.Enabled = false;
-
-                if (mesajGoster)
+                if (yetki == IslemYetkisi.Okuma)
                 {
-                    MessageBox.Show(
-                        "Silme yetkisi kontrol edilemedi: " + ex.Message);
+                    OkumaIzniYoksaKapat(ex.Message);
+                }
+                else
+                {
+                    // Islem izni yoksa veya baglanti hatasi varsa islem yapilmaz.
+                    YetkiButonlariniAyarla(null);
+                    MessageBox.Show(this, ex.Message, "Yetki Kontrolu",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+                    // Okuma izni halen varsa guncel buton durumlarini geri yukle.
+                    ServisYetkisiVarMi(IslemYetkisi.Okuma);
                 }
 
                 return false;
             }
+
+            Kullanici? kullanici = Oturum.AktifKullanici;
+
+            if (kullanici == null || !(kullanici.AdminMi || kullanici.Okuma))
+            {
+                OkumaIzniYoksaKapat("Bu ekran icin okuma yetkiniz yok.");
+                return false;
+            }
+
+            YetkiButonlariniAyarla(kullanici);
+            return true;
         }
 
         private DataTable TabloGetir(string sorgu)
@@ -212,26 +256,33 @@ namespace BilgisayarSatisServis
             cmbKapsamKarari.SelectedIndex = -1;
         }
 
-        private void ServisleriListele()
+        private bool ServisleriListele()
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Okuma))
+                return false;
+
             try
             {
                 dgvServisler.DataSource =
                     TabloGetir("SELECT * FROM dbo.ServisKayitlari");
 
                 dgvServisler.ClearSelection();
+                return true;
             }
             catch (Exception ex)
             {
                 MessageBox.Show(ex.Message);
+                return false;
             }
         }
 
         private void btnListele_Click(object? sender, EventArgs e)
         {
-            ServisleriListele();
+            // Listeleme metodu okuma iznini yeniden denetler.
+            if (!ServisleriListele())
+                return;
+
             TeknisyenleriGetir();
-            SilmeYetkisiniKontrolEt();
 
             cmbDurum.SelectedIndex = -1;
             cmbKapsamKarari.SelectedIndex = -1;
@@ -243,6 +294,9 @@ namespace BilgisayarSatisServis
 
         private void btnServisEkle_Click(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Ekleme))
+                return;
+
             if (cmbMusteri.SelectedIndex == -1 ||
                 cmbMusteri.SelectedValue == null)
             {
@@ -269,8 +323,7 @@ namespace BilgisayarSatisServis
                 seriNo.Length > 80 ||
                 ariza.Length > 500)
             {
-                MessageBox.Show(
-                    "Girilen bilgiler karakter sinirini asiyor.");
+                MessageBox.Show("Girilen bilgiler karakter sinirini asiyor.");
                 return;
             }
 
@@ -279,6 +332,10 @@ namespace BilgisayarSatisServis
                 "Cihazin kabul tarihini secin.");
 
             if (!kabulTarihi.HasValue)
+                return;
+
+            // Tarih penceresi acikken yetki degismis olabilir.
+            if (!ServisYetkisiVarMi(IslemYetkisi.Ekleme))
                 return;
 
             try
@@ -323,18 +380,13 @@ namespace BilgisayarSatisServis
                         "@KabulTarihi", SqlDbType.Date)
                         .Value = kabulTarihi.Value;
 
-                    using SqlDataReader okuyucu =
-                        cihazKomutu.ExecuteReader();
+                    using SqlDataReader okuyucu = cihazKomutu.ExecuteReader();
 
                     if (okuyucu.Read())
                     {
                         cihazID = Convert.ToInt32(okuyucu["CihazID"]);
-
-                        marka =
-                            Convert.ToString(okuyucu["Marka"]) ?? marka;
-
-                        model =
-                            Convert.ToString(okuyucu["Model"]) ?? model;
+                        marka = Convert.ToString(okuyucu["Marka"]) ?? marka;
+                        model = Convert.ToString(okuyucu["Model"]) ?? model;
 
                         if (okuyucu["GarantiBitis"] != DBNull.Value)
                         {
@@ -361,8 +413,7 @@ namespace BilgisayarSatisServis
                                 satisTarihi.ToString("dd.MM.yyyy") +
                                 "\nGaranti Bitis: " +
                                 garantiBitis.ToString("dd.MM.yyyy") +
-                                "\nGaranti Durumu: " +
-                                garantiDurumu;
+                                "\nGaranti Durumu: " + garantiDurumu;
                         }
                     }
                 }
@@ -375,8 +426,7 @@ namespace BilgisayarSatisServis
                     cihazBilgisi +
                     "\nCihaz: " + marka + " " + model +
                     "\nSeri No: " + seriNo +
-                    "\nKabul Tarihi: " +
-                    kabulTarihi.Value.ToString("dd.MM.yyyy") +
+                    "\nKabul Tarihi: " + kabulTarihi.Value.ToString("dd.MM.yyyy") +
                     "\n\n" + garantiBilgisi +
                     "\n\nServis kaydi olusturulsun mu?",
                     "Servis Kabul Onayi",
@@ -412,10 +462,12 @@ namespace BilgisayarSatisServis
                 komut.Parameters.Add("@KabulTarihi", SqlDbType.Date)
                     .Value = kabulTarihi.Value;
 
+                if (!ServisYetkisiVarMi(IslemYetkisi.Ekleme))
+                    return;
+
                 if (DegisikligiKaydet(komut) == 0)
                 {
-                    MessageBox.Show(
-                        "Servis kaydi eklenemedi. Tarihi kontrol edin.");
+                    MessageBox.Show("Servis kaydi eklenemedi. Tarihi kontrol edin.");
                     return;
                 }
 
@@ -437,6 +489,9 @@ namespace BilgisayarSatisServis
 
         private void btnTeknisyenAta_Click(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                return;
+
             if (!ServisSeciliMi())
                 return;
 
@@ -450,15 +505,9 @@ namespace BilgisayarSatisServis
             try
             {
                 DataGridViewRow satir = dgvServisler.SelectedRows[0];
-
-                int servisID = Convert.ToInt32(
-                    satir.Cells["ServisID"].Value);
-
-                int teknisyenID = Convert.ToInt32(
-                    cmbTeknisyen.SelectedValue);
-
-                string durum =
-                    Convert.ToString(satir.Cells["Durum"].Value) ?? "";
+                int servisID = Convert.ToInt32(satir.Cells["ServisID"].Value);
+                int teknisyenID = Convert.ToInt32(cmbTeknisyen.SelectedValue);
+                string durum = Convert.ToString(satir.Cells["Durum"].Value) ?? "";
 
                 if (durum == "Tamamlandi" || durum == "Teslim Edildi")
                 {
@@ -489,6 +538,9 @@ namespace BilgisayarSatisServis
                 komut.Parameters.Add("@TeknisyenID", SqlDbType.Int)
                     .Value = teknisyenID;
 
+                if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                    return;
+
                 if (DegisikligiKaydet(komut) == 0)
                 {
                     MessageBox.Show(
@@ -497,7 +549,6 @@ namespace BilgisayarSatisServis
                 }
 
                 MessageBox.Show("Teknisyen basariyla atandi.");
-
                 cmbTeknisyen.SelectedIndex = -1;
                 ServisleriListele();
             }
@@ -509,6 +560,9 @@ namespace BilgisayarSatisServis
 
         private void btnDurumGuncelle_Click(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                return;
+
             if (!ServisSeciliMi())
                 return;
 
@@ -538,15 +592,16 @@ namespace BilgisayarSatisServis
 
                 komut.Parameters.AddWithValue("@Durum", cmbDurum.Text);
 
+                if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                    return;
+
                 if (DegisikligiKaydet(komut) == 0)
                 {
-                    MessageBox.Show(
-                        "Bu servis kaydinin durumu guncellenemedi.");
+                    MessageBox.Show("Bu servis kaydinin durumu guncellenemedi.");
                     return;
                 }
 
                 MessageBox.Show("Servis durumu basariyla guncellendi.");
-
                 cmbDurum.SelectedIndex = -1;
                 ServisleriListele();
             }
@@ -558,6 +613,9 @@ namespace BilgisayarSatisServis
 
         private void btnKapsamKaydet_Click(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                return;
+
             if (!ServisSeciliMi())
                 return;
 
@@ -578,8 +636,7 @@ namespace BilgisayarSatisServis
 
             if (kapsamGerekcesi.Length > 500)
             {
-                MessageBox.Show(
-                    "Kapsam gerekcesi en fazla 500 karakter olabilir.");
+                MessageBox.Show("Kapsam gerekcesi en fazla 500 karakter olabilir.");
                 return;
             }
 
@@ -614,19 +671,18 @@ namespace BilgisayarSatisServis
                 komut.Parameters.Add("@KapsamGerekcesi", SqlDbType.NVarChar, 500)
                     .Value = kapsamGerekcesi;
 
+                if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                    return;
+
                 if (DegisikligiKaydet(komut) == 0)
                 {
-                    MessageBox.Show(
-                        "Bu servis kaydinin kapsam karari guncellenemedi.");
+                    MessageBox.Show("Bu servis kaydinin kapsam karari guncellenemedi.");
                     return;
                 }
 
-                MessageBox.Show(
-                    "Garanti kapsami ve gerekcesi basariyla kaydedildi.");
-
+                MessageBox.Show("Garanti kapsami ve gerekcesi basariyla kaydedildi.");
                 cmbKapsamKarari.SelectedIndex = -1;
                 txtKapsamGerekcesi.Clear();
-
                 ServisleriListele();
             }
             catch (Exception ex)
@@ -637,6 +693,9 @@ namespace BilgisayarSatisServis
 
         private void btnServisBilgileriKaydet_Click(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                return;
+
             if (!ServisSeciliMi())
                 return;
 
@@ -645,8 +704,7 @@ namespace BilgisayarSatisServis
 
             if (servisNotu.Length > 1000)
             {
-                MessageBox.Show(
-                    "Servis notu en fazla 1000 karakter olabilir.");
+                MessageBox.Show("Servis notu en fazla 1000 karakter olabilir.");
                 return;
             }
 
@@ -658,8 +716,7 @@ namespace BilgisayarSatisServis
 
             if (decimal.Round(servisUcreti, 2) != servisUcreti)
             {
-                MessageBox.Show(
-                    "Servis ucreti en fazla iki ondalik basamak icerebilir.");
+                MessageBox.Show("Servis ucreti en fazla iki ondalik basamak icerebilir.");
                 return;
             }
 
@@ -700,19 +757,18 @@ namespace BilgisayarSatisServis
                 ucretParametresi.Scale = 2;
                 ucretParametresi.Value = servisUcreti;
 
+                if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                    return;
+
                 if (DegisikligiKaydet(komut) == 0)
                 {
-                    MessageBox.Show(
-                        "Bu servis kaydinin bilgileri guncellenemedi.");
+                    MessageBox.Show("Bu servis kaydinin bilgileri guncellenemedi.");
                     return;
                 }
 
-                MessageBox.Show(
-                    "Servis notu ve ucreti basariyla kaydedildi.");
-
+                MessageBox.Show("Servis notu ve ucreti basariyla kaydedildi.");
                 txtServisNotu.Clear();
                 nudServisUcreti.Value = 0;
-
                 ServisleriListele();
             }
             catch (Exception ex)
@@ -723,18 +779,17 @@ namespace BilgisayarSatisServis
 
         private void btnServisTamamla_Click(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                return;
+
             if (!ServisSeciliMi())
                 return;
 
             try
             {
                 DataGridViewRow satir = dgvServisler.SelectedRows[0];
-
-                int servisID = Convert.ToInt32(
-                    satir.Cells["ServisID"].Value);
-
-                string durum =
-                    Convert.ToString(satir.Cells["Durum"].Value) ?? "";
+                int servisID = Convert.ToInt32(satir.Cells["ServisID"].Value);
+                string durum = Convert.ToString(satir.Cells["Durum"].Value) ?? "";
 
                 if (durum == "Tamamlandi" || durum == "Teslim Edildi")
                 {
@@ -744,8 +799,7 @@ namespace BilgisayarSatisServis
 
                 if (durum != "Islemde")
                 {
-                    MessageBox.Show(
-                        "Servisi tamamlamak icin durum Islemde olmalidir.");
+                    MessageBox.Show("Servisi tamamlamak icin durum Islemde olmalidir.");
                     return;
                 }
 
@@ -769,8 +823,7 @@ namespace BilgisayarSatisServis
                 if (satir.Cells["ServisUcreti"].Value == null ||
                     satir.Cells["ServisUcreti"].Value == DBNull.Value)
                 {
-                    MessageBox.Show(
-                        "Oncelikle servis ucretini kaydetmelisiniz.");
+                    MessageBox.Show("Oncelikle servis ucretini kaydetmelisiniz.");
                     return;
                 }
 
@@ -786,17 +839,14 @@ namespace BilgisayarSatisServis
 
                 if (tamamlanmaTarihi.Value < kabulTarihi)
                 {
-                    MessageBox.Show(
-                        "Tamamlanma tarihi kabul tarihinden once olamaz.");
+                    MessageBox.Show("Tamamlanma tarihi kabul tarihinden once olamaz.");
                     return;
                 }
 
                 DialogResult onay = MessageBox.Show(
                     "Servis No: " + servisID +
-                    "\nKabul Tarihi: " +
-                    kabulTarihi.ToString("dd.MM.yyyy") +
-                    "\nTamamlanma Tarihi: " +
-                    tamamlanmaTarihi.Value.ToString("dd.MM.yyyy") +
+                    "\nKabul Tarihi: " + kabulTarihi.ToString("dd.MM.yyyy") +
+                    "\nTamamlanma Tarihi: " + tamamlanmaTarihi.Value.ToString("dd.MM.yyyy") +
                     "\n\nServis tamamlanacak. Onayliyor musunuz?",
                     "Servis Tamamlama Onayi",
                     MessageBoxButtons.YesNo,
@@ -830,11 +880,12 @@ namespace BilgisayarSatisServis
                 komut.Parameters.Add("@TamamlanmaTarihi", SqlDbType.Date)
                     .Value = tamamlanmaTarihi.Value;
 
+                if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                    return;
+
                 if (DegisikligiKaydet(komut) == 0)
                 {
-                    MessageBox.Show(
-                        "Servis tamamlanamadi. Kayit bilgilerini kontrol edin.");
-
+                    MessageBox.Show("Servis tamamlanamadi. Kayit bilgilerini kontrol edin.");
                     ServisleriListele();
                     return;
                 }
@@ -850,18 +901,17 @@ namespace BilgisayarSatisServis
 
         private void btnCihazTeslimEt_Click(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                return;
+
             if (!ServisSeciliMi())
                 return;
 
             try
             {
                 DataGridViewRow satir = dgvServisler.SelectedRows[0];
-
-                int servisID = Convert.ToInt32(
-                    satir.Cells["ServisID"].Value);
-
-                string durum =
-                    Convert.ToString(satir.Cells["Durum"].Value) ?? "";
+                int servisID = Convert.ToInt32(satir.Cells["ServisID"].Value);
+                string durum = Convert.ToString(satir.Cells["Durum"].Value) ?? "";
 
                 if (durum == "Teslim Edildi")
                 {
@@ -880,15 +930,13 @@ namespace BilgisayarSatisServis
 
                 if (string.IsNullOrWhiteSpace(teslimAlan))
                 {
-                    MessageBox.Show(
-                        "Lutfen teslim alan kisinin adini ve soyadini girin.");
+                    MessageBox.Show("Lutfen teslim alan kisinin adini ve soyadini girin.");
                     return;
                 }
 
                 if (teslimAlan.Length > 120)
                 {
-                    MessageBox.Show(
-                        "Teslim alan bilgisi en fazla 120 karakter olabilir.");
+                    MessageBox.Show("Teslim alan bilgisi en fazla 120 karakter olabilir.");
                     return;
                 }
 
@@ -911,16 +959,14 @@ namespace BilgisayarSatisServis
 
                 if (teslimTarihi.Value < tamamlanmaTarihi)
                 {
-                    MessageBox.Show(
-                        "Teslim tarihi tamamlanma tarihinden once olamaz.");
+                    MessageBox.Show("Teslim tarihi tamamlanma tarihinden once olamaz.");
                     return;
                 }
 
                 DialogResult onay = MessageBox.Show(
                     "Servis No: " + servisID +
                     "\nTeslim Alan: " + teslimAlan +
-                    "\nTeslim Tarihi: " +
-                    teslimTarihi.Value.ToString("dd.MM.yyyy") +
+                    "\nTeslim Tarihi: " + teslimTarihi.Value.ToString("dd.MM.yyyy") +
                     "\n\nCihazi teslim etmek istediginizden emin misiniz?",
                     "Cihaz Teslim Onayi",
                     MessageBoxButtons.YesNo,
@@ -955,17 +1001,17 @@ namespace BilgisayarSatisServis
                 komut.Parameters.Add("@TeslimTarihi", SqlDbType.Date)
                     .Value = teslimTarihi.Value;
 
+                if (!ServisYetkisiVarMi(IslemYetkisi.Guncelleme))
+                    return;
+
                 if (DegisikligiKaydet(komut) == 0)
                 {
-                    MessageBox.Show(
-                        "Cihaz teslim edilemedi. Servis kaydini kontrol edin.");
-
+                    MessageBox.Show("Cihaz teslim edilemedi. Servis kaydini kontrol edin.");
                     ServisleriListele();
                     return;
                 }
 
                 MessageBox.Show("Cihaz basariyla teslim edildi.");
-
                 txtTeslimAlan.Clear();
                 ServisleriListele();
             }
@@ -977,6 +1023,9 @@ namespace BilgisayarSatisServis
 
         private void btnKullanilanParcalar_Click(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Okuma))
+                return;
+
             if (!ServisSeciliMi())
                 return;
 
@@ -985,8 +1034,7 @@ namespace BilgisayarSatisServis
                 int servisID = Convert.ToInt32(
                     dgvServisler.SelectedRows[0].Cells["ServisID"].Value);
 
-                using (FrmServisParcalari frm =
-                    new FrmServisParcalari(servisID))
+                using (FrmServisParcalari frm = new FrmServisParcalari(servisID))
                 {
                     frm.ShowDialog(this);
                 }
@@ -1001,7 +1049,7 @@ namespace BilgisayarSatisServis
 
         private void btnServisSil_Click(object? sender, EventArgs e)
         {
-            if (!SilmeYetkisiniKontrolEt(true))
+            if (!ServisYetkisiVarMi(IslemYetkisi.Silme))
                 return;
 
             if (!ServisSeciliMi())
@@ -1010,18 +1058,10 @@ namespace BilgisayarSatisServis
             try
             {
                 DataGridViewRow satir = dgvServisler.SelectedRows[0];
-
-                int servisID = Convert.ToInt32(
-                    satir.Cells["ServisID"].Value);
-
-                string marka =
-                    Convert.ToString(satir.Cells["Marka"].Value) ?? "";
-
-                string model =
-                    Convert.ToString(satir.Cells["Model"].Value) ?? "";
-
-                string seriNo =
-                    Convert.ToString(satir.Cells["SeriNo"].Value) ?? "";
+                int servisID = Convert.ToInt32(satir.Cells["ServisID"].Value);
+                string marka = Convert.ToString(satir.Cells["Marka"].Value) ?? "";
+                string model = Convert.ToString(satir.Cells["Model"].Value) ?? "";
+                string seriNo = Convert.ToString(satir.Cells["SeriNo"].Value) ?? "";
 
                 DialogResult onay = MessageBox.Show(
                     "Servis No: " + servisID +
@@ -1037,12 +1077,10 @@ namespace BilgisayarSatisServis
                 if (onay != DialogResult.Yes)
                     return;
 
-                if (!SilmeYetkisiniKontrolEt(true))
+                if (!ServisYetkisiVarMi(IslemYetkisi.Silme))
                     return;
 
-                using SqlConnection baglanti =
-                    Baglanti.BaglantiGetir();
-
+                using SqlConnection baglanti = Baglanti.BaglantiGetir();
                 baglanti.Open();
 
                 using SqlTransaction transaction =
@@ -1092,14 +1130,12 @@ namespace BilgisayarSatisServis
                 THROW 50014, N'Servis kaydi arsivlenemedi.', 1;
         ";
 
-                using SqlCommand komut = new SqlCommand(
-                    sorgu, baglanti, transaction);
+                using SqlCommand komut = new SqlCommand(sorgu, baglanti, transaction);
 
                 komut.Parameters.Add("@ServisID", SqlDbType.Int)
                     .Value = servisID;
 
                 komut.ExecuteNonQuery();
-
                 transaction.Commit();
             }
             catch (Exception ex)
@@ -1109,9 +1145,7 @@ namespace BilgisayarSatisServis
                 return;
             }
 
-            MessageBox.Show(
-                "Servis kaydi basariyla arsivlendi ve silindi.");
-
+            MessageBox.Show("Servis kaydi basariyla arsivlendi ve silindi.");
             ServisleriListele();
         }
 
@@ -1123,10 +1157,16 @@ namespace BilgisayarSatisServis
         {
         }
 
-        private void btnArsiviGoruntule_Click(object sender, EventArgs e)
+        private void btnArsiviGoruntule_Click(object? sender, EventArgs e)
         {
+            if (!ServisYetkisiVarMi(IslemYetkisi.Okuma))
+                return;
+
             using FrmServisArsivi frm = new FrmServisArsivi();
             frm.ShowDialog(this);
+
+            // Alt formdan donuldugunde guncel izinleri tekrar uygula.
+            ServisYetkisiVarMi(IslemYetkisi.Okuma);
         }
     }
 }

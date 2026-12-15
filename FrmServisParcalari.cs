@@ -3,6 +3,7 @@ using System.Data;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using BilgisayarSatisServis.Veritabani;
+using BilgisayarSatisServis.Guvenlik;
 
 namespace BilgisayarSatisServis
 {
@@ -10,6 +11,11 @@ namespace BilgisayarSatisServis
     {
         private readonly int servisID;
         private bool parcaEklenebilir = false;
+
+        private bool okumaYetkisi = false;
+        private bool eklemeYetkisi = false;
+        private bool guncellemeYetkisi = false;
+        private bool yetkiNedeniyleKapatiliyor = false;
 
         private readonly DataTable bekleyenParcalar = new DataTable();
 
@@ -33,8 +39,109 @@ namespace BilgisayarSatisServis
         private void FrmServisParcalari_Load(
             object? sender, EventArgs e)
         {
+            if (!YetkileriYenile())
+                return;
+
             BekleyenListeyiHazirla();
             EkraniYenile();
+        }
+
+        // Ortak guvenlik sistemi ile guncel oturum ve yetkileri denetler.
+        private bool YetkileriYenile()
+        {
+            if (yetkiNedeniyleKapatiliyor || IsDisposed || Disposing)
+                return false;
+
+            okumaYetkisi = false;
+            eklemeYetkisi = false;
+            guncellemeYetkisi = false;
+
+            try
+            {
+                Kullanici kullanici = YetkiKontrol.OturumuYenile();
+
+                okumaYetkisi = kullanici.AdminMi || kullanici.Okuma;
+                eklemeYetkisi = kullanici.AdminMi || kullanici.Ekleme;
+                guncellemeYetkisi =
+                    kullanici.AdminMi || kullanici.Guncelleme;
+
+                if (!okumaYetkisi)
+                {
+                    throw new UnauthorizedAccessException(
+                        "Bu ekrani goruntulemek icin okuma yetkiniz yok.");
+                }
+
+                ButonlariGuncelle();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // Yetki dogrulanamiyorsa eski bilgilerle islem yapilmaz.
+                okumaYetkisi = false;
+                eklemeYetkisi = false;
+                guncellemeYetkisi = false;
+                parcaEklenebilir = false;
+                yetkiNedeniyleKapatiliyor = true;
+
+                bool bekleyenVar = bekleyenParcalar.Rows.Count > 0;
+
+                ButonlariGuncelle();
+
+                // Okuma yetkisi olmadiginda ekrandaki verileri gizle.
+                dgvServisParcalari.DataSource = null;
+                dgvBekleyenParcaListesi.DataSource = null;
+                cmbParca.DataSource = null;
+                lblServisBilgisi.Text = "Servis No: -";
+                lblStokMiktari.Text = "0";
+
+                MessageBox.Show(this,
+                    ex.Message + "\nEkran kapatilacak." +
+                    (bekleyenVar
+                        ? "\nKaydedilmemis parcalar iptal edilecek."
+                        : ""),
+                    "Yetki Kontrolu",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                Close();
+                return false;
+            }
+        }
+
+        // En az bir kayit yetkisi bulunmalidir.
+        private bool KayitYetkisiVarMi()
+        {
+            if (!YetkileriYenile())
+                return false;
+
+            if (!eklemeYetkisi && !guncellemeYetkisi)
+            {
+                MessageBox.Show(this,
+                    "Parca kullanimi icin ekleme veya guncelleme yetkiniz olmalidir.",
+                    "Yetki Kontrolu",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return false;
+            }
+
+            return true;
+        }
+
+        // Ekrandaki kayitli parca listesinden on kontrol yapar.
+        // Kesin kontrol transaction icinde tekrar gerceklestirilir.
+        private bool ParcaEkrandaKayitliMi(int parcaID)
+        {
+            if (dgvServisParcalari.DataSource is DataTable liste)
+            {
+                foreach (DataRow satir in liste.Rows)
+                {
+                    if (Convert.ToInt32(satir["ParcaID"]) == parcaID)
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         // Henuz kaydedilmemis parcalar icin listeyi hazirlar.
@@ -56,13 +163,19 @@ namespace BilgisayarSatisServis
 
         private void ButonlariGuncelle()
         {
-            btnParcaEkle.Enabled = parcaEklenebilir;
+            bool kayitYapilabilir = okumaYetkisi &&
+                parcaEklenebilir &&
+                (eklemeYetkisi || guncellemeYetkisi);
 
-            btnListedenCikar.Enabled =
+            cmbParca.Enabled = okumaYetkisi;
+            nudAdet.Enabled = kayitYapilabilir;
+            btnParcaEkle.Enabled = kayitYapilabilir;
+
+            // Sadece bellekteki bekleyen satiri cikarir; SQL DELETE yapmaz.
+            btnListedenCikar.Enabled = okumaYetkisi &&
                 bekleyenParcalar.Rows.Count > 0;
 
-            btnParcalariTopluKaydet.Enabled =
-                parcaEklenebilir &&
+            btnParcalariTopluKaydet.Enabled = kayitYapilabilir &&
                 bekleyenParcalar.Rows.Count > 0;
         }
 
@@ -70,6 +183,9 @@ namespace BilgisayarSatisServis
         {
             parcaEklenebilir = false;
             ButonlariGuncelle();
+
+            if (!YetkileriYenile())
+                return;
 
             try
             {
@@ -158,13 +274,15 @@ namespace BilgisayarSatisServis
             }
             finally
             {
-                ButonlariGuncelle();
+                if (!IsDisposed && !Disposing)
+                    ButonlariGuncelle();
             }
         }
 
         private void StokGoster()
         {
-            if (cmbParca.SelectedItem is DataRowView satir)
+            if (okumaYetkisi &&
+                cmbParca.SelectedItem is DataRowView satir)
             {
                 lblStokMiktari.Text =
                     Convert.ToString(satir["Stok"]) ?? "0";
@@ -185,6 +303,9 @@ namespace BilgisayarSatisServis
         private void btnParcaEkle_Click(
             object? sender, EventArgs e)
         {
+            if (!KayitYetkisiVarMi())
+                return;
+
             if (!parcaEklenebilir)
             {
                 MessageBox.Show("Bu servise parca eklenemez.");
@@ -209,6 +330,23 @@ namespace BilgisayarSatisServis
 
             string parcaAdi =
                 Convert.ToString(satir["ParcaAdi"]) ?? "";
+
+            // Yeni kayit icin Ekleme, kayitli adedi artirmak icin Guncelleme.
+            bool kayitli = ParcaEkrandaKayitliMi(parcaID);
+
+            if ((kayitli && !guncellemeYetkisi) ||
+                (!kayitli && !eklemeYetkisi))
+            {
+                MessageBox.Show(this,
+                    kayitli
+                        ? "Bu parcanin adedini artirmak icin guncelleme yetkiniz yok."
+                        : "Bu parcayi servise eklemek icin ekleme yetkiniz yok.",
+                    "Yetki Kontrolu",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
 
             int adet = Convert.ToInt32(nudAdet.Value);
 
@@ -243,6 +381,10 @@ namespace BilgisayarSatisServis
         private void btnBekleyenSil_Click(
             object? sender, EventArgs e)
         {
+            // Bekleyen liste yereldir; veritabanindan silme yapilmaz.
+            if (!YetkileriYenile())
+                return;
+
             if (dgvBekleyenParcaListesi.SelectedRows.Count != 1)
             {
                 MessageBox.Show(
@@ -271,6 +413,9 @@ namespace BilgisayarSatisServis
         private void btnTopluKaydet_Click(
             object? sender, EventArgs e)
         {
+            if (!KayitYetkisiVarMi())
+                return;
+
             if (!parcaEklenebilir)
             {
                 MessageBox.Show("Bu servise parca eklenemez.");
@@ -294,10 +439,18 @@ namespace BilgisayarSatisServis
             if (onay != DialogResult.Yes)
                 return;
 
+            // Kullanici onay penceresindeyken yetkileri degismis olabilir.
+            if (!KayitYetkisiVarMi())
+                return;
+
             int? seciliParcaID =
                 cmbParca.SelectedValue is int id ? id : null;
 
             string islenenParcaAdi = "";
+
+            // Transaction baslamadan hemen once dogrulanan yetkiler.
+            bool kayitEklemeYetkisi = eklemeYetkisi;
+            bool kayitGuncellemeYetkisi = guncellemeYetkisi;
 
             try
             {
@@ -330,6 +483,26 @@ namespace BilgisayarSatisServis
                     "@ServisID", SqlDbType.Int).Value = servisID;
 
                 servisKomutu.ExecuteNonQuery();
+
+                // INSERT veya UPDATE gerektigini kilitli ve guncel
+                // veritabanindan belirler; eski ekran verisine guvenmez.
+                using SqlCommand kayitKontrolKomutu = new SqlCommand(
+                    @"SELECT CASE WHEN EXISTS
+                      (
+                          SELECT 1
+                          FROM dbo.ServisParcalari
+                          WITH (UPDLOCK, HOLDLOCK)
+                          WHERE ServisID = @ServisID
+                          AND ParcaID = @ParcaID
+                      ) THEN 1 ELSE 0 END;",
+                    baglanti, transaction);
+
+                kayitKontrolKomutu.Parameters.Add(
+                    "@ServisID", SqlDbType.Int).Value = servisID;
+
+                SqlParameter kontrolParcaParametresi =
+                    kayitKontrolKomutu.Parameters.Add(
+                        "@ParcaID", SqlDbType.Int);
 
                 string sorgu = @"
                     SET NOCOUNT ON;
@@ -374,8 +547,26 @@ namespace BilgisayarSatisServis
                     islenenParcaAdi =
                         Convert.ToString(satir["ParcaAdi"]) ?? "";
 
-                    parcaParametresi.Value =
-                        Convert.ToInt32(satir["ParcaID"]);
+                    int parcaID = Convert.ToInt32(satir["ParcaID"]);
+
+                    kontrolParcaParametresi.Value = parcaID;
+
+                    bool kayitli = Convert.ToInt32(
+                        kayitKontrolKomutu.ExecuteScalar()) == 1;
+
+                    if (kayitli && !kayitGuncellemeYetkisi)
+                    {
+                        throw new UnauthorizedAccessException(
+                            "Mevcut parca adedini artirmak icin guncelleme yetkiniz yok.");
+                    }
+
+                    if (!kayitli && !kayitEklemeYetkisi)
+                    {
+                        throw new UnauthorizedAccessException(
+                            "Yeni servis parca kaydi icin ekleme yetkiniz yok.");
+                    }
+
+                    parcaParametresi.Value = parcaID;
 
                     adetParametresi.Value =
                         Convert.ToInt32(satir["Adet"]);
@@ -401,7 +592,7 @@ namespace BilgisayarSatisServis
                     parcaBilgisi + ex.Message);
 
                 // Commit edilmeyen transaction geri alinir.
-                // Bekleyen liste korunur.
+                // Okuma yetkisi devam ediyorsa bekleyen liste korunur.
                 EkraniYenile(seciliParcaID);
                 return;
             }
@@ -418,7 +609,9 @@ namespace BilgisayarSatisServis
         private void FrmServisParcalari_FormClosing(
             object? sender, FormClosingEventArgs e)
         {
-            if (e.CloseReason != CloseReason.UserClosing ||
+            // Yetki kaybinda veri goruntulemeye devam edilmesine izin verme.
+            if (yetkiNedeniyleKapatiliyor ||
+                e.CloseReason != CloseReason.UserClosing ||
                 bekleyenParcalar.Rows.Count == 0)
             {
                 return;
@@ -442,7 +635,5 @@ namespace BilgisayarSatisServis
         {
             Close();
         }
-
-        
     }
 }

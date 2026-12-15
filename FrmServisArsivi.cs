@@ -3,6 +3,7 @@ using System.Data;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using BilgisayarSatisServis.Veritabani;
+using BilgisayarSatisServis.Guvenlik;
 
 namespace BilgisayarSatisServis
 {
@@ -23,8 +24,38 @@ namespace BilgisayarSatisServis
             ArsiviListele();
         }
 
+        // Ortak guvenlik sistemi uzerinden okuma yetkisini kontrol eder.
+        private bool OkumaYetkisiniKontrolEt()
+        {
+            try
+            {
+                YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // Yetki yoksa veya dogrulanamazsa eski verileri de gizle.
+                dgvArsiv.DataSource = null;
+                btnListele.Enabled = false;
+
+                MessageBox.Show(
+                    this,
+                    ex.Message,
+                    "Yetki Kontrolu",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                Close();
+                return false;
+            }
+        }
+
         private void ArsiviListele()
         {
+            // Hem form acilisinda hem de her listeleme isleminde kontrol edilir.
+            if (!OkumaYetkisiniKontrolEt())
+                return;
+
             try
             {
                 using SqlConnection baglanti =

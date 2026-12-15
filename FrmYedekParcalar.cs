@@ -1,10 +1,10 @@
-﻿
-using System;
+﻿using System;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using BilgisayarSatisServis.Veritabani;
+using BilgisayarSatisServis.Guvenlik;
 
 namespace BilgisayarSatisServis
 {
@@ -15,6 +15,119 @@ namespace BilgisayarSatisServis
         public FrmYedekParcalar()
         {
             InitializeComponent();
+            Load += FrmYedekParcalar_Load;
+        }
+
+        private void FrmYedekParcalar_Load(object? sender, EventArgs e)
+        {
+            // Okuma yetkisi yoksa form acilmaz.
+            ParcaYetkisiVarMi(IslemYetkisi.Okuma);
+        }
+
+        // YetkiKontrol tarafindan yenilenen oturuma gore butonlari ayarlar.
+        private void YetkiButonlariniAyarla(Kullanici? kullanici)
+        {
+            bool okuma = kullanici != null &&
+                (kullanici.AdminMi || kullanici.Okuma);
+
+            bool ekleme = okuma && kullanici != null &&
+                (kullanici.AdminMi || kullanici.Ekleme);
+
+            bool guncelleme = okuma && kullanici != null &&
+                (kullanici.AdminMi || kullanici.Guncelleme);
+
+            btnListele.Enabled = okuma;
+            btnParcaEkle.Enabled = ekleme;
+            btnGuncelle.Enabled = guncelleme;
+            btnStokEkle.Enabled = guncelleme;
+        }
+
+        // Okuma yetkisi yoksa veya yetki dogrulanamiyorsa veriyi temizler.
+        private void YetkiHatasiVeKapat(string mesaj)
+        {
+            YetkiButonlariniAyarla(null);
+
+            bool oncekiDurum = listeYenileniyor;
+            listeYenileniyor = true;
+
+            try
+            {
+                dgvParcalar.DataSource = null;
+                dgvParcalar.ClearSelection();
+                txtParcaAdi.Clear();
+                nudStok.Value = 0;
+                nudGelenAdet.Value = 0;
+            }
+            finally
+            {
+                listeYenileniyor = oncekiDurum;
+            }
+
+            MessageBox.Show(this, mesaj,
+                "Yetki Kontrolu",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+
+            Close();
+        }
+
+        // Her kontrolde ortak guvenlik sistemi guncel kullaniciyi okur.
+        private bool ParcaYetkisiVarMi(IslemYetkisi yetki)
+        {
+            try
+            {
+                YetkiKontrol.IzinIste(yetki);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                // Okuma yetkisi yoksa form kapatilir.
+                if (yetki == IslemYetkisi.Okuma)
+                {
+                    YetkiHatasiVeKapat(ex.Message);
+                    return false;
+                }
+
+                // Islem yetkisi yoksa okuma iznini tekrar dogrula.
+                // Okuma izni varsa form salt okunur olarak kalabilir.
+                try
+                {
+                    YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
+                }
+                catch (Exception okumaHatasi)
+                {
+                    YetkiHatasiVeKapat(okumaHatasi.Message);
+                    return false;
+                }
+
+                YetkiButonlariniAyarla(Oturum.AktifKullanici);
+
+                MessageBox.Show(this, ex.Message,
+                    "Yetki Kontrolu",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return false;
+            }
+            catch (Exception ex)
+            {
+                // Baglanti hatasinda eski oturum yetkileriyle islem yapilmaz.
+                YetkiHatasiVeKapat(ex.Message);
+                return false;
+            }
+
+            // Ekleme veya guncelleme izni olsa bile okuma zorunludur.
+            Kullanici? kullanici = Oturum.AktifKullanici;
+
+            if (kullanici == null ||
+                (!kullanici.AdminMi && !kullanici.Okuma))
+            {
+                YetkiHatasiVeKapat(
+                    "Bu ekrani kullanmak icin okuma yetkiniz olmalidir.");
+                return false;
+            }
+
+            YetkiButonlariniAyarla(kullanici);
+            return true;
         }
 
         private void numericUpDown1_ValueChanged(object sender, EventArgs e)
@@ -23,6 +136,9 @@ namespace BilgisayarSatisServis
 
         private void ParcalariListele()
         {
+            if (!ParcaYetkisiVarMi(IslemYetkisi.Okuma))
+                return;
+
             listeYenileniyor = true;
 
             try
@@ -85,11 +201,15 @@ namespace BilgisayarSatisServis
 
         private void btnListele_Click(object sender, EventArgs e)
         {
+            // Listeleme metodu okuma yetkisini yeniden kontrol eder.
             ParcalariListele();
         }
 
         private void btnParcaEkle_Click(object sender, EventArgs e)
         {
+            if (!ParcaYetkisiVarMi(IslemYetkisi.Ekleme))
+                return;
+
             if (string.IsNullOrWhiteSpace(txtParcaAdi.Text))
             {
                 MessageBox.Show("Parca adi bos birakilamaz.");
@@ -112,6 +232,10 @@ namespace BilgisayarSatisServis
 
                     komut.Parameters.Add("@Stok", SqlDbType.Int)
                         .Value = (int)nudStok.Value;
+
+                    // Kayittan hemen once guncel ekleme yetkisini dogrula.
+                    if (!ParcaYetkisiVarMi(IslemYetkisi.Ekleme))
+                        return;
 
                     komut.ExecuteNonQuery();
                 }
@@ -158,6 +282,9 @@ namespace BilgisayarSatisServis
 
         private void btnGuncelle_Click(object sender, EventArgs e)
         {
+            if (!ParcaYetkisiVarMi(IslemYetkisi.Guncelleme))
+                return;
+
             if (dgvParcalar.SelectedRows.Count == 0)
             {
                 MessageBox.Show(
@@ -206,6 +333,9 @@ namespace BilgisayarSatisServis
                     komut.Parameters.Add("@EskiStok", SqlDbType.Int)
                         .Value = eskiStok;
 
+                    if (!ParcaYetkisiVarMi(IslemYetkisi.Guncelleme))
+                        return;
+
                     int sonuc = Convert.ToInt32(komut.ExecuteScalar());
 
                     if (sonuc == 0)
@@ -231,6 +361,10 @@ namespace BilgisayarSatisServis
         // Mevcut stok miktarinin uzerine gelen adedi ekler.
         private void btnStokEkle_Click(object? sender, EventArgs e)
         {
+            // Stok ekleme yeni kayit degil, mevcut kaydi guncellemedir.
+            if (!ParcaYetkisiVarMi(IslemYetkisi.Guncelleme))
+                return;
+
             if (dgvParcalar.SelectedRows.Count != 1)
             {
                 MessageBox.Show("Lutfen bir parca secin.");
@@ -283,6 +417,10 @@ namespace BilgisayarSatisServis
 
                     komut.Parameters.Add("@ParcaID", SqlDbType.Int)
                         .Value = parcaID;
+
+                    // Kullanici onay verirken yetkisi degismis olabilir.
+                    if (!ParcaYetkisiVarMi(IslemYetkisi.Guncelleme))
+                        return;
 
                     int sonuc = Convert.ToInt32(komut.ExecuteScalar());
 
