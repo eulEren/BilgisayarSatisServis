@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using System.Data;
 using System.IO;
+using BilgisayarSatisServis.Guvenlik;
 
 namespace BilgisayarSatisServis.Veritabani
 {
@@ -8,6 +9,7 @@ namespace BilgisayarSatisServis.Veritabani
     {
         public static void YedekAl(string dosyaYolu)
         {
+            YetkiKontrol.AdminIste();
             // Mevcut yedegin uzerine yazilmasini engelle
             if (File.Exists(dosyaYolu))
             {
@@ -35,6 +37,7 @@ namespace BilgisayarSatisServis.Veritabani
 
         public static void YedektenDon(string dosyaYolu)
         {
+            YetkiKontrol.AdminIste();
             string veritabaniAdi = "BilgisayarSatisServis";
 
             using (SqlConnection baglanti = Baglanti.BaglantiGetir())

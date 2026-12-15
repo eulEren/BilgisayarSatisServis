@@ -6,6 +6,7 @@ using BilgisayarSatisServis.Veritabani;
 using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
+using BilgisayarSatisServis.Guvenlik;
 
 namespace BilgisayarSatisServis
 {
@@ -66,25 +67,34 @@ namespace BilgisayarSatisServis
         {
             dgvRaporlar.DataSource = null;
 
-            if (cmbRaporTuru.SelectedIndex == 0)
+            try
             {
-                MusteriRaporuGetir();
+                YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
+
+                if (cmbRaporTuru.SelectedIndex == 0)
+                {
+                    MusteriRaporuGetir();
+                }
+                else if (cmbRaporTuru.SelectedIndex == 1)
+                {
+                    SatisRaporuGetir();
+                }
+                else if (cmbRaporTuru.SelectedIndex == 2)
+                {
+                    ServisRaporuGetir();
+                }
+                else if (cmbRaporTuru.SelectedIndex == 3)
+                {
+                    StokRaporuGetir();
+                }
+                else if (cmbRaporTuru.SelectedIndex == 4)
+                {
+                    GarantiRaporuGetir();
+                }
             }
-            else if (cmbRaporTuru.SelectedIndex == 1)
+            catch (Exception ex)
             {
-                SatisRaporuGetir();
-            }
-            else if (cmbRaporTuru.SelectedIndex == 2)
-            {
-                ServisRaporuGetir();
-            }
-            else if (cmbRaporTuru.SelectedIndex == 3)
-            {
-                StokRaporuGetir();
-            }
-            else if (cmbRaporTuru.SelectedIndex == 4)
-            {
-                GarantiRaporuGetir();
+                MessageBox.Show(ex.Message);
             }
         }
 
@@ -409,6 +419,7 @@ namespace BilgisayarSatisServis
 
                 try
                 {
+                    YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
                     // PDF belgesini olustur
                     Document belge = new Document();
 

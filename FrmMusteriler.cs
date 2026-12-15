@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using BilgisayarSatisServis.Veritabani;
+using BilgisayarSatisServis.Guvenlik;
 using System.Data;
 namespace BilgisayarSatisServis
 {
@@ -44,6 +45,8 @@ namespace BilgisayarSatisServis
         {
             try
             {
+                YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
+
                 using (SqlConnection baglanti = Baglanti.BaglantiGetir())
                 {
                     baglanti.Open();
@@ -87,6 +90,7 @@ namespace BilgisayarSatisServis
 
             try
             {
+                YetkiKontrol.IzinIste(IslemYetkisi.Ekleme);
                 using (SqlConnection baglanti = Baglanti.BaglantiGetir())
                 {
                     baglanti.Open();
@@ -117,7 +121,7 @@ namespace BilgisayarSatisServis
                 MessageBox.Show("Musteri basariyla eklendi!");
 
                 // Listeyi yenile
-                MusterileriListele();
+                IslemSonrasiListeyiYenile();
             }
             catch (Exception ex)
             {
@@ -145,6 +149,7 @@ namespace BilgisayarSatisServis
 
             try
             {
+                YetkiKontrol.IzinIste(IslemYetkisi.Guncelleme);
                 int etkilenenSatir;
 
                 using (SqlConnection baglanti = Baglanti.BaglantiGetir())
@@ -185,7 +190,7 @@ namespace BilgisayarSatisServis
                     MessageBox.Show("Musteri bulunamadi!");
                 }
 
-                MusterileriListele();
+                IslemSonrasiListeyiYenile();
             }
             catch (Exception ex)
             {
@@ -217,6 +222,7 @@ namespace BilgisayarSatisServis
 
             try
             {
+                YetkiKontrol.IzinIste(IslemYetkisi.Silme);
                 int etkilenenSatir;
 
                 using (SqlConnection baglanti = Baglanti.BaglantiGetir())
@@ -241,7 +247,7 @@ namespace BilgisayarSatisServis
                     MessageBox.Show("Musteri bulunamadi!");
                 }
 
-                MusterileriListele();
+                IslemSonrasiListeyiYenile();
             }
             catch (SqlException ex)
             {
@@ -264,6 +270,7 @@ namespace BilgisayarSatisServis
         {
             try
             {
+                YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
                 using (SqlConnection baglanti = Baglanti.BaglantiGetir())
                 {
                     baglanti.Open();
@@ -333,9 +340,18 @@ namespace BilgisayarSatisServis
 
         private void btnRaporlar_Click(object sender, EventArgs e)
         {
-            using (FrmRaporlar raporFormu = new FrmRaporlar())
+            try
             {
-                raporFormu.ShowDialog();
+                YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
+
+                using (FrmRaporlar raporFormu = new FrmRaporlar())
+                {
+                    raporFormu.ShowDialog();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
             }
         }
 
@@ -398,16 +414,30 @@ namespace BilgisayarSatisServis
                 {
                     Yedekleme.YedektenDon(dosya.FileName);
 
-                    dgvMusteriler.DataSource = null;
-                    AlanlariTemizle();
-                    MusterileriListele();
+                    MessageBox.Show(
+                        "Veritabani basariyla geri yuklendi!\n" +
+                        "Lutfen yeniden giris yapiniz.");
 
-                    MessageBox.Show("Veritabani basariyla geri yuklendi!");
+                    DialogResult = DialogResult.OK;
+                    Close();
                 }
                 catch (Exception ex)
                 {
                     MessageBox.Show(ex.Message);
                 }
+            }
+        }
+
+        private void IslemSonrasiListeyiYenile()
+        {
+            if (YetkiKontrol.IzinVarMi(IslemYetkisi.Okuma))
+            {
+                MusterileriListele();
+            }
+            else
+            {
+                dgvMusteriler.DataSource = null;
+                AlanlariTemizle();
             }
         }
     }
