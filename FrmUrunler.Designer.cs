@@ -20,6 +20,8 @@ partial class FrmUrunler
     private Button btnTemizle;
     private Label lblArama;
     private TextBox txtArama;
+    private Button btnCsvAl;
+    private Button btnCsvAktar;
     private Button btnListele;
     private DataGridView dgvUrunler;
     private Label lblDurum;
@@ -44,6 +46,8 @@ partial class FrmUrunler
         btnTemizle = new Button();
         lblArama = new Label();
         txtArama = new TextBox();
+        btnCsvAl = new Button();
+        btnCsvAktar = new Button();
         btnListele = new Button();
         dgvUrunler = new DataGridView();
         lblDurum = new Label();
@@ -155,21 +159,35 @@ partial class FrmUrunler
         txtArama.Name = "txtArama";
         txtArama.Location = new Point(110, 254);
         txtArama.Size = new Size(402, 26);
-        txtArama.TabIndex = 10;
+        txtArama.TabIndex = 12;
         txtArama.PlaceholderText = "Model kodu, marka veya model";
         txtArama.TextChanged += txtArama_TextChanged;
 
         btnListele.Name = "btnListele";
         btnListele.Location = new Point(535, 251);
         btnListele.Size = new Size(133, 32);
-        btnListele.TabIndex = 11;
+        btnListele.TabIndex = 13;
         btnListele.Text = "Listeyi yenile";
         btnListele.Click += btnListele_Click;
+
+        btnCsvAl.Name = "btnCsvAl";
+        btnCsvAl.Location = new Point(518, 201);
+        btnCsvAl.Size = new Size(94, 32);
+        btnCsvAl.TabIndex = 10;
+        btnCsvAl.Text = "CSV'den al";
+        btnCsvAl.Click += btnCsvAl_Click;
+
+        btnCsvAktar.Name = "btnCsvAktar";
+        btnCsvAktar.Location = new Point(622, 201);
+        btnCsvAktar.Size = new Size(114, 32);
+        btnCsvAktar.TabIndex = 11;
+        btnCsvAktar.Text = "CSV'ye aktar";
+        btnCsvAktar.Click += btnCsvAktar_Click;
 
         dgvUrunler.Name = "dgvUrunler";
         dgvUrunler.Location = new Point(18, 298);
         dgvUrunler.Size = new Size(784, 240);
-        dgvUrunler.TabIndex = 12;
+        dgvUrunler.TabIndex = 14;
         dgvUrunler.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         dgvUrunler.AllowUserToAddRows = false;
         dgvUrunler.AllowUserToDeleteRows = false;
@@ -188,7 +206,7 @@ partial class FrmUrunler
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(820, 584);
-        MinimumSize = new Size(740, 530);
+        MinimumSize = new Size(775, 530);
         StartPosition = FormStartPosition.CenterParent;
         Text = "Ürün kataloğu";
         Name = "FrmUrunler";
@@ -212,6 +230,8 @@ partial class FrmUrunler
         Controls.Add(lblArama);
         Controls.Add(txtArama);
         Controls.Add(btnListele);
+        Controls.Add(btnCsvAl);
+        Controls.Add(btnCsvAktar);
         Controls.Add(dgvUrunler);
         Controls.Add(lblDurum);
         ResumeLayout(false);

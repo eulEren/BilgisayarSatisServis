@@ -10,6 +10,12 @@ namespace BilgisayarSatisServis
             InitializeComponent();
         }
 
+        private void btnSatislar_Click(object? sender, EventArgs e)
+        {
+            using var form = new FrmSatislar();
+            form.ShowDialog(this);
+        }
+
         private void btnCihazlar_Click(object? sender, EventArgs e)
         {
             using var form = new FrmCihazlar();

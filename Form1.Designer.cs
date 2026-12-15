@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            btnSatislar = new Button();
             btnCihazlar = new Button();
             btnUrunler = new Button();
             btnBaglantiTest = new Button();
@@ -45,6 +46,15 @@
             ((System.ComponentModel.ISupportInitialize)dgvMusteriler).BeginInit();
             SuspendLayout();
             // 
+            // btnSatislar
+            //
+            btnSatislar.Location = new Point(654, 90);
+            btnSatislar.Name = "btnSatislar";
+            btnSatislar.Size = new Size(130, 48);
+            btnSatislar.TabIndex = 13;
+            btnSatislar.Text = "Satışlar";
+            btnSatislar.Click += btnSatislar_Click;
+            //
             // btnCihazlar
             //
             btnCihazlar.Location = new Point(654, 29);
@@ -179,6 +189,7 @@
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(btnSatislar);
             Controls.Add(btnCihazlar);
             Controls.Add(btnUrunler);
             Controls.Add(btnMusteriEkle);
@@ -202,6 +213,7 @@
 
         #endregion
 
+        private Button btnSatislar;
         private Button btnCihazlar;
         private Button btnUrunler;
         private Button btnBaglantiTest;

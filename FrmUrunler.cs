@@ -175,6 +175,43 @@ public partial class FrmUrunler : Form
         }
     }
 
+    private void btnCsvAktar_Click(object? sender, EventArgs e)
+    {
+        using var dosya = new SaveFileDialog();
+        dosya.Filter = "CSV dosyası (*.csv)|*.csv";
+        dosya.FileName = "Urunler.csv";
+        if (dosya.ShowDialog(this) != DialogResult.OK) return;
+
+        try
+        {
+            var katalog = UrunKatalogu.Listele();
+            UrunCsv.DisaAktar(dosya.FileName, katalog);
+            lblDurum.Text = $"{katalog.Rows.Count} ürün CSV dosyasına aktarıldı.";
+        }
+        catch (Exception ex)
+        {
+            HataGoster(ex);
+        }
+    }
+
+    private void btnCsvAl_Click(object? sender, EventArgs e)
+    {
+        using var dosya = new OpenFileDialog();
+        dosya.Filter = "CSV dosyası (*.csv)|*.csv";
+        if (dosya.ShowDialog(this) != DialogResult.OK) return;
+
+        try
+        {
+            int adet = UrunCsv.IceAktar(dosya.FileName);
+            txtArama.Clear();
+            Listele($"{adet} ürün içe aktarıldı.");
+        }
+        catch (Exception ex)
+        {
+            HataGoster(ex);
+        }
+    }
+
     private void HataGoster(Exception ex)
     {
         string mesaj = ex.Message;

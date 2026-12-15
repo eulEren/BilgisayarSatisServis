@@ -38,7 +38,15 @@ internal static class UrunKatalogu
         string tur, decimal fiyat, short garantiAy)
     {
         using var baglanti = Baglanti.BaglantiGetir();
+        baglanti.Open();
         using var komut = baglanti.CreateCommand();
+        Kaydet(komut, secilenUrun, kod, marka, model, tur, fiyat, garantiAy);
+    }
+
+    // CSV içe aktarımı da aynı sorguyu kendi işlemi içinde kullanır.
+    internal static void Kaydet(SqlCommand komut, DataRow? secilenUrun, string kod, string marka,
+        string model, string tur, decimal fiyat, short garantiAy)
+    {
         if (secilenUrun == null)
         {
             komut.CommandText = "INSERT INTO dbo.Urunler " +
@@ -58,7 +66,6 @@ internal static class UrunKatalogu
         komut.Parameters.Add("@BilgisayarTuru", SqlDbType.NVarChar, 12).Value = tur;
         komut.Parameters.Add("@GuncelFiyat", SqlDbType.Decimal).Value = fiyat;
         komut.Parameters.Add("@GarantiAy", SqlDbType.SmallInt).Value = garantiAy;
-        baglanti.Open();
         if (komut.ExecuteNonQuery() == 0)
             throw new DBConcurrencyException();
     }
