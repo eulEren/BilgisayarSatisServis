@@ -21,6 +21,7 @@ namespace BilgisayarSatisServis
 
         private void BilgileriYenile()
         {
+            btnUrunler.Enabled = btnCihazlar.Enabled = btnSatislar.Enabled = false;
             try
             {
                 // Oturum açılırken okunan eski izinlere güvenme; güncel hesabı oku.
@@ -28,6 +29,8 @@ namespace BilgisayarSatisServis
                 lblKullanici.Text = kullanici.AdSoyad + "  |  " +
                     kullanici.KullaniciAdi + "  |  " + kullanici.Rol;
                 btnKullanicilar.Enabled = kullanici.AdminMi;
+                bool okuyabilir = kullanici.AdminMi || kullanici.Okuma;
+                btnUrunler.Enabled = btnCihazlar.Enabled = btnSatislar.Enabled = okuyabilir;
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -91,6 +94,27 @@ namespace BilgisayarSatisServis
             Close();
         }
 
-        // Diğer ekranlar tamamlandığında ana menüye bağlanacak.
+        private void ModulAc(object? sender, EventArgs e)
+        {
+            try
+            {
+                YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
+                Form ekran;
+                if (sender == btnUrunler)
+                    ekran = new FrmUrunler();
+                else if (sender == btnCihazlar)
+                    ekran = new FrmCihazlar();
+                else
+                    ekran = new FrmSatislar();
+
+                using (ekran)
+                    ekran.ShowDialog(this);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Ekran açılamadı");
+            }
+            BilgileriYenile();
+        }
     }
 }
