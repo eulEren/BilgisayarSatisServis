@@ -3,33 +3,73 @@ using Microsoft.Data.SqlClient;
 
 namespace BilgisayarSatisServis.Veritabani;
 
-internal sealed class UrunKatalogu
+internal static class UrunKatalogu
 {
-    public DataTable Tablo { get; } = new();
-    private const string SecimSorgusu = """
-        SELECT UrunID, ModelKodu, Marka, Model, BilgisayarTuru, GuncelFiyat, GarantiAy
-        FROM dbo.Urunler
-        ORDER BY UrunID
-        """;
-
-    public UrunKatalogu()
+    public static DataTable Listele()
     {
         using var baglanti = Baglanti.BaglantiGetir();
-        using var okuyucu = new SqlDataAdapter(SecimSorgusu, baglanti);
-        okuyucu.MissingSchemaAction = MissingSchemaAction.AddWithKey;
-        okuyucu.Fill(Tablo);
+        using var da = new SqlDataAdapter(
+            "SELECT UrunID, ModelKodu, Marka, Model, BilgisayarTuru, GuncelFiyat, GarantiAy " +
+            "FROM dbo.Urunler ORDER BY UrunID", baglanti);
+        var tablo = new DataTable();
+        da.MissingSchemaAction = MissingSchemaAction.AddWithKey;
+        da.Fill(tablo);
+        return tablo;
     }
 
-    public void Kaydet(DataRow satir)
+    // Liste açıldıktan sonra değişen ürünü yanlışlıkla güncellemeyelim veya silmeyelim.
+    private const string UrunKosulu =
+        " WHERE UrunID = @UrunID AND ModelKodu = @EskiKod AND Marka = @EskiMarka " +
+        "AND Model = @EskiModel AND BilgisayarTuru = @EskiTur " +
+        "AND GuncelFiyat = @EskiFiyat AND GarantiAy = @EskiGaranti";
+
+    private static void EskiDegerleriEkle(SqlCommand komut, DataRow urun)
+    {
+        komut.Parameters.Add("@UrunID", SqlDbType.Int).Value = urun["UrunID"];
+        komut.Parameters.Add("@EskiKod", SqlDbType.NVarChar, 40).Value = urun["ModelKodu"];
+        komut.Parameters.Add("@EskiMarka", SqlDbType.NVarChar, 60).Value = urun["Marka"];
+        komut.Parameters.Add("@EskiModel", SqlDbType.NVarChar, 100).Value = urun["Model"];
+        komut.Parameters.Add("@EskiTur", SqlDbType.NVarChar, 12).Value = urun["BilgisayarTuru"];
+        komut.Parameters.Add("@EskiFiyat", SqlDbType.Decimal).Value = urun["GuncelFiyat"];
+        komut.Parameters.Add("@EskiGaranti", SqlDbType.SmallInt).Value = urun["GarantiAy"];
+    }
+
+    public static void Kaydet(DataRow? secilenUrun, string kod, string marka, string model,
+        string tur, decimal fiyat, short garantiAy)
     {
         using var baglanti = Baglanti.BaglantiGetir();
-        using var aktarim = new SqlDataAdapter(SecimSorgusu, baglanti);
-        // Anahtar ve özgün değerlerle parametreli INSERT, UPDATE veya DELETE üretir.
-        using var komutlar = new SqlCommandBuilder(aktarim)
+        using var komut = baglanti.CreateCommand();
+        if (secilenUrun == null)
         {
-            QuotePrefix = "[",
-            QuoteSuffix = "]"
-        };
-        aktarim.Update(new[] { satir });
+            komut.CommandText = "INSERT INTO dbo.Urunler " +
+                "(ModelKodu, Marka, Model, BilgisayarTuru, GuncelFiyat, GarantiAy) " +
+                "VALUES (@ModelKodu, @Marka, @Model, @BilgisayarTuru, @GuncelFiyat, @GarantiAy)";
+        }
+        else
+        {
+            komut.CommandText = "UPDATE dbo.Urunler SET ModelKodu = @ModelKodu, Marka = @Marka, " +
+                "Model = @Model, BilgisayarTuru = @BilgisayarTuru, GuncelFiyat = @GuncelFiyat, " +
+                "GarantiAy = @GarantiAy" + UrunKosulu;
+            EskiDegerleriEkle(komut, secilenUrun);
+        }
+        komut.Parameters.Add("@ModelKodu", SqlDbType.NVarChar, 40).Value = kod;
+        komut.Parameters.Add("@Marka", SqlDbType.NVarChar, 60).Value = marka;
+        komut.Parameters.Add("@Model", SqlDbType.NVarChar, 100).Value = model;
+        komut.Parameters.Add("@BilgisayarTuru", SqlDbType.NVarChar, 12).Value = tur;
+        komut.Parameters.Add("@GuncelFiyat", SqlDbType.Decimal).Value = fiyat;
+        komut.Parameters.Add("@GarantiAy", SqlDbType.SmallInt).Value = garantiAy;
+        baglanti.Open();
+        if (komut.ExecuteNonQuery() == 0)
+            throw new DBConcurrencyException();
+    }
+
+    public static void Sil(DataRow urun)
+    {
+        using var baglanti = Baglanti.BaglantiGetir();
+        using var komut = new SqlCommand("DELETE FROM dbo.Urunler" + UrunKosulu, baglanti);
+        EskiDegerleriEkle(komut, urun);
+        baglanti.Open();
+        if (komut.ExecuteNonQuery() == 0)
+            throw new DBConcurrencyException();
     }
 }

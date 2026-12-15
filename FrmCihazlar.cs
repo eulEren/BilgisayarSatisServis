@@ -6,6 +6,8 @@ namespace BilgisayarSatisServis;
 
 public partial class FrmCihazlar : Form
 {
+    private DataTable? cihazTablosu;
+
     public FrmCihazlar()
     {
         InitializeComponent();
@@ -22,6 +24,7 @@ public partial class FrmCihazlar : Form
             cmbUrun.DisplayMember = "Urun";
             cmbUrun.ValueMember = "UrunID";
             cmbUrun.DataSource = urunler;
+            cihazTablosu = cihazlar;
             dgvCihazlar.DataSource = cihazlar;
             dgvCihazlar.Columns["CihazID"]!.Visible = false;
             dgvCihazlar.Columns["UrunID"]!.Visible = false;
@@ -37,6 +40,7 @@ public partial class FrmCihazlar : Form
         catch (Exception ex)
         {
             cmbUrun.DataSource = null;
+            cihazTablosu = null;
             dgvCihazlar.DataSource = null;
             YeniKayit();
             lblSonuc.Text = sonuc + "Stok okunamadı. Listeyi yenileyerek tekrar deneyin.";
@@ -44,12 +48,18 @@ public partial class FrmCihazlar : Form
         }
     }
 
-    private DataRow? SeciliCihaz => dgvCihazlar.SelectedRows.Count == 1 &&
-        dgvCihazlar.SelectedRows[0].DataBoundItem is DataRowView kayit ? kayit.Row : null;
+    private DataRow? SeciliCihaz()
+    {
+        if (cihazTablosu == null || dgvCihazlar.SelectedRows.Count == 0)
+            return null;
+
+        var id = dgvCihazlar.SelectedRows[0].Cells["CihazID"].Value;
+        return cihazTablosu.Rows.Find(id);
+    }
 
     private void dgvCihazlar_SelectionChanged(object? sender, EventArgs e)
     {
-        var cihaz = SeciliCihaz;
+        var cihaz = SeciliCihaz();
         btnGuncelle.Enabled = btnSil.Enabled = cihaz != null;
         btnEkle.Enabled = cihaz == null && cmbUrun.Items.Count > 0;
         cmbUrun.SelectedIndex = -1;
@@ -81,7 +91,8 @@ public partial class FrmCihazlar : Form
 
     private void btnGuncelle_Click(object? sender, EventArgs e)
     {
-        if (SeciliCihaz is DataRow cihaz)
+        var cihaz = SeciliCihaz();
+        if (cihaz != null)
             Kaydet(cihaz);
     }
 
@@ -110,7 +121,8 @@ public partial class FrmCihazlar : Form
 
     private void btnSil_Click(object? sender, EventArgs e)
     {
-        if (SeciliCihaz is not DataRow cihaz) return;
+        var cihaz = SeciliCihaz();
+        if (cihaz == null) return;
         if (MessageBox.Show(this, $"{cihaz["SeriNo"]} seri numaralı cihaz silinsin mi?",
             "Cihazı sil", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
             MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
@@ -128,9 +140,9 @@ public partial class FrmCihazlar : Form
 
     private void HataGoster(Exception ex)
     {
-        string mesaj = ex is SqlException { Number: 2601 or 2627 }
-            ? "Bu seri numarası zaten kayıtlı."
-            : ex.Message;
+        string mesaj = ex.Message;
+        if (ex is SqlException hata && (hata.Number == 2601 || hata.Number == 2627))
+            mesaj = "Bu seri numarası zaten kayıtlı.";
         MessageBox.Show(this, mesaj, "Cihaz stoku", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 }

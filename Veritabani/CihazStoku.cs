@@ -25,6 +25,7 @@ internal static class CihazStoku
         var cihazlar = new DataTable();
         urunler.Load(okuyucu);
         cihazlar.Load(okuyucu);
+        cihazlar.PrimaryKey = new[] { cihazlar.Columns["CihazID"]! };
         return (urunler, cihazlar);
     }
 
@@ -32,42 +33,28 @@ internal static class CihazStoku
     {
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
-        using var islem = baglanti.BeginTransaction();
-        SeriNoKontrol(baglanti, islem, seriNo, null);
-        using var komut = new SqlCommand("""
-            INSERT INTO dbo.Cihazlar (UrunID, SeriNo, Durum)
-            VALUES (@UrunID, @SeriNo, N'Stokta');
-            """, baglanti, islem);
+        // SeriNo alanındaki UNIQUE kısıtı tekrarları engeller.
+        using var komut = new SqlCommand(
+            "INSERT INTO dbo.Cihazlar (UrunID, SeriNo, Durum) VALUES (@UrunID, @SeriNo, N'Stokta')", baglanti);
         komut.Parameters.Add("@UrunID", SqlDbType.Int).Value = urunID;
-        komut.Parameters.Add("@SeriNo", SqlDbType.NVarChar, -1).Value = seriNo;
+        komut.Parameters.Add("@SeriNo", SqlDbType.NVarChar).Value = seriNo;
         komut.ExecuteNonQuery();
-        islem.Commit();
     }
 
-    private static void SeriNoKontrol(SqlConnection baglanti, SqlTransaction islem, string seriNo, int? cihazID)
+    // İşlem bitene kadar seçilen cihazı kilitle. Satış sırasında değişmiş bir kaydın
+    // üzerine yazmayı ve prosedürün reddettiği güncellemeyi başarılı saymayı önler.
+    private static void KaydiKontrolEt(SqlTransaction islem, DataRow cihaz, int urunID, string seriNo)
     {
-        // Aynı seri numarası iki pencereden aynı anda eklenirse yalnızca biri kaydedilebilir.
-        using var komut = new SqlCommand("""
-            SELECT 1 FROM dbo.Cihazlar WITH (UPDLOCK, HOLDLOCK)
-            WHERE SeriNo = @SeriNo AND (@CihazID IS NULL OR CihazID <> @CihazID);
-            """, baglanti, islem);
-        komut.Parameters.Add("@SeriNo", SqlDbType.NVarChar, -1).Value = seriNo;
-        komut.Parameters.Add("@CihazID", SqlDbType.Int).Value = (object?)cihazID ?? DBNull.Value;
-        if (komut.ExecuteScalar() != null)
-            throw new InvalidOperationException("Bu seri numarası zaten kayıtlı.");
-    }
-
-    private static void KaydiKontrolEt(SqlConnection baglanti, SqlTransaction islem, DataRow cihaz)
-    {
-        using var komut = new SqlCommand("""
-            SELECT UrunID, SeriNo, Durum FROM dbo.Cihazlar WITH (UPDLOCK, HOLDLOCK)
-            WHERE CihazID = @CihazID;
-            """, baglanti, islem);
-        komut.Parameters.Add("@CihazID", SqlDbType.Int).Value = cihaz["CihazID"];
-        using var okuyucu = komut.ExecuteReader();
-        if (!okuyucu.Read() || !Equals(okuyucu["UrunID"], cihaz["UrunID"]) ||
-            !Equals(okuyucu["SeriNo"], cihaz["SeriNo"]) || !Equals(okuyucu["Durum"], cihaz["Durum"]))
-            throw new DBConcurrencyException("Cihaz kaydı değişti veya silindi. Listeyi yenileyip tekrar seçin.");
+        using var kontrol = new SqlCommand(
+            "SELECT UrunID, SeriNo, Durum FROM dbo.Cihazlar WITH (UPDLOCK) WHERE CihazID = @CihazID",
+            islem.Connection, islem);
+        kontrol.Parameters.Add("@CihazID", SqlDbType.Int).Value = cihaz["CihazID"];
+        using var sonuc = kontrol.ExecuteReader();
+        if (!sonuc.Read() || sonuc.GetInt32(0) != urunID || sonuc.GetString(1) != seriNo ||
+            !Equals(sonuc["Durum"], cihaz["Durum"]))
+        {
+            throw new DBConcurrencyException("Cihaz bilgileri uyuşmuyor. Listeyi yenileyip tekrar seçin.");
+        }
     }
 
     public static void Guncelle(DataRow cihaz, int urunID, string seriNo)
@@ -75,19 +62,16 @@ internal static class CihazStoku
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
         using var islem = baglanti.BeginTransaction();
-        KaydiKontrolEt(baglanti, islem, cihaz);
-        SeriNoKontrol(baglanti, islem, seriNo, cihaz.Field<int>("CihazID"));
-        using var komut = new SqlCommand("dbo.sp_cihazguncelle", baglanti, islem);
-        ProseduruCalistir(komut, cihaz, urunID, seriNo);
+        KaydiKontrolEt(islem, cihaz, (int)cihaz["UrunID"], (string)cihaz["SeriNo"]);
 
-        using var kontrol = new SqlCommand("SELECT UrunID, SeriNo, Durum FROM dbo.Cihazlar WHERE CihazID = @CihazID", baglanti, islem);
-        kontrol.Parameters.Add("@CihazID", SqlDbType.Int).Value = cihaz["CihazID"];
-        using (var sonuc = kontrol.ExecuteReader())
-        {
-            if (!sonuc.Read() || sonuc.GetInt32(0) != urunID || sonuc.GetString(1) != seriNo ||
-                !Equals(sonuc["Durum"], cihaz["Durum"]))
-                throw new InvalidOperationException("Prosedür istenen model ve seri numarası değişikliğini uygulamadı.");
-        }
+        using var komut = new SqlCommand("dbo.sp_cihazguncelle", baglanti, islem);
+        komut.CommandType = CommandType.StoredProcedure;
+        komut.Parameters.Add("@CihazID", SqlDbType.Int).Value = cihaz["CihazID"];
+        komut.Parameters.Add("@UrunID", SqlDbType.Int).Value = urunID;
+        komut.Parameters.Add("@SeriNo", SqlDbType.NVarChar).Value = seriNo;
+        komut.ExecuteNonQuery();
+
+        KaydiKontrolEt(islem, cihaz, urunID, seriNo);
         islem.Commit();
     }
 
@@ -96,38 +80,17 @@ internal static class CihazStoku
         using var baglanti = Baglanti.BaglantiGetir();
         baglanti.Open();
         using var islem = baglanti.BeginTransaction();
-        KaydiKontrolEt(baglanti, islem, cihaz);
+        KaydiKontrolEt(islem, cihaz, (int)cihaz["UrunID"], (string)cihaz["SeriNo"]);
+
         using var komut = new SqlCommand("dbo.sp_cihazsil", baglanti, islem);
-        ProseduruCalistir(komut, cihaz, cihaz.Field<int>("UrunID"), cihaz.Field<string>("SeriNo")!);
+        komut.CommandType = CommandType.StoredProcedure;
+        komut.Parameters.Add("@CihazID", SqlDbType.Int).Value = cihaz["CihazID"];
+        komut.ExecuteNonQuery();
 
         using var kontrol = new SqlCommand("SELECT 1 FROM dbo.Cihazlar WHERE CihazID = @CihazID", baglanti, islem);
         kontrol.Parameters.Add("@CihazID", SqlDbType.Int).Value = cihaz["CihazID"];
         if (kontrol.ExecuteScalar() != null)
             throw new InvalidOperationException("Cihaz kaydı prosedür tarafından silinmedi.");
         islem.Commit();
-    }
-
-    private static void ProseduruCalistir(SqlCommand komut, DataRow cihaz, int urunID, string seriNo)
-    {
-        komut.CommandType = CommandType.StoredProcedure;
-        SqlCommandBuilder.DeriveParameters(komut);
-        foreach (SqlParameter parametre in komut.Parameters)
-        {
-            if (parametre.Direction == ParameterDirection.ReturnValue || parametre.Direction == ParameterDirection.Output)
-                continue;
-            // SQL Server, değeri verilmeyen isteğe bağlı parametrelerde kendi varsayılanını kullanır.
-            string ad = parametre.ParameterName.TrimStart('@').Replace("_", "").ToLowerInvariant();
-            parametre.Value = ad switch
-            {
-                "cihazid" => cihaz["CihazID"],
-                "urunid" or "yeniurunid" => urunID,
-                "serino" or "yeniserino" => seriNo,
-                "durum" or "yenidurum" => cihaz["Durum"],
-                _ => null
-            };
-            if (parametre.Value is string metin && parametre.Size > 0 && metin.Length > parametre.Size)
-                throw new ArgumentException($"{parametre.ParameterName} en fazla {parametre.Size} karakter olabilir.");
-        }
-        komut.ExecuteNonQuery();
     }
 }

@@ -7,7 +7,7 @@ namespace BilgisayarSatisServis;
 
 public partial class FrmUrunler : Form
 {
-    private UrunKatalogu? katalog;
+    private DataTable? urunler;
 
     public FrmUrunler()
     {
@@ -22,19 +22,19 @@ public partial class FrmUrunler : Form
     {
         try
         {
-            katalog = new UrunKatalogu();
-            dgvUrunler.DataSource = katalog.Tablo.DefaultView;
+            urunler = UrunKatalogu.Listele();
+            dgvUrunler.DataSource = urunler.DefaultView;
             string[] basliklar = ["ID", "Model kodu", "Marka", "Model", "Bilgisayar türü", "Güncel fiyat (₺)", "Garanti (ay)"];
             for (int i = 0; i < basliklar.Length; i++)
                 dgvUrunler.Columns[i].HeaderText = basliklar[i];
-            dgvUrunler.Columns[katalog.Tablo.Columns.IndexOf("GuncelFiyat")].DefaultCellStyle.Format = "N2";
+            dgvUrunler.Columns[urunler.Columns.IndexOf("GuncelFiyat")].DefaultCellStyle.Format = "N2";
             Filtrele();
             if (sonuc.Length > 0)
                 lblDurum.Text = sonuc + "  " + lblDurum.Text;
         }
         catch (Exception ex)
         {
-            katalog = null;
+            urunler = null;
             dgvUrunler.DataSource = null;
             AlanlariTemizle();
             lblDurum.Text = sonuc + " Katalog yüklenemedi. Listeyi yenile düğmesiyle tekrar deneyin.";
@@ -44,16 +44,17 @@ public partial class FrmUrunler : Form
 
     private DataRow? SeciliUrun()
     {
-        if (dgvUrunler.SelectedRows.Count == 1 &&
-            dgvUrunler.SelectedRows[0].DataBoundItem is DataRowView kayit)
-            return kayit.Row;
-        return null;
+        if (urunler == null || dgvUrunler.SelectedRows.Count == 0)
+            return null;
+
+        var id = dgvUrunler.SelectedRows[0].Cells["UrunID"].Value;
+        return urunler.Rows.Find(id);
     }
 
     private void dgvUrunler_SelectionChanged(object? sender, EventArgs e)
     {
         var urun = SeciliUrun();
-        if (katalog == null || urun == null)
+        if (urun == null)
         {
             AlanlariTemizle();
             return;
@@ -77,7 +78,7 @@ public partial class FrmUrunler : Form
         txtTur.Clear();
         numFiyat.Value = 0;
         numGaranti.Value = 0;
-        btnEkle.Enabled = katalog != null;
+        btnEkle.Enabled = urunler != null;
         btnGuncelle.Enabled = false;
         btnSil.Enabled = false;
     }
@@ -99,25 +100,24 @@ public partial class FrmUrunler : Form
 
     private void Filtrele()
     {
-        if (katalog == null) return;
+        if (urunler == null) return;
 
         // DataView LIKE ifadesinde kullanıcının özel karakterlerini düz metin olarak ara.
         var metin = new StringBuilder();
         foreach (char c in txtArama.Text.Trim())
         {
-            metin.Append(c switch
-            {
-                '\'' => "''",
-                '[' => "[[]",
-                ']' => "[]]",
-                '*' => "[*]",
-                '%' => "[%]",
-                _ => c.ToString()
-            });
+            if (c == '\'')
+                metin.Append("''");
+            else if (c == '[' || c == ']' || c == '*' || c == '%')
+                metin.Append('[').Append(c).Append(']');
+            else
+                metin.Append(c);
         }
-        var liste = katalog.Tablo.DefaultView;
-        liste.RowFilter = metin.Length == 0 ? "" :
-            $"[ModelKodu] LIKE '%{metin}%' OR [Marka] LIKE '%{metin}%' OR [Model] LIKE '%{metin}%'";
+        var liste = urunler.DefaultView;
+        if (metin.Length == 0)
+            liste.RowFilter = "";
+        else
+            liste.RowFilter = $"[ModelKodu] LIKE '%{metin}%' OR [Marka] LIKE '%{metin}%' OR [Model] LIKE '%{metin}%'";
         SecimiTemizle();
         lblDurum.Text = $"{liste.Count} ürün listelendi.";
     }
@@ -126,13 +126,14 @@ public partial class FrmUrunler : Form
 
     private void btnGuncelle_Click(object? sender, EventArgs e)
     {
-        if (SeciliUrun() is DataRow urun)
+        var urun = SeciliUrun();
+        if (urun != null)
             UrunuKaydet(urun);
     }
 
     private void UrunuKaydet(DataRow? secili)
     {
-        if (katalog == null) return;
+        if (urunler == null) return;
         if (string.IsNullOrWhiteSpace(txtModelKodu.Text) || string.IsNullOrWhiteSpace(txtMarka.Text) ||
             string.IsNullOrWhiteSpace(txtModel.Text) || string.IsNullOrWhiteSpace(txtTur.Text))
         {
@@ -146,25 +147,8 @@ public partial class FrmUrunler : Form
         }
         try
         {
-            // Düzenlemeyi bir kopyaya uygula. SQL reddederse ekrandaki kayıt değişmez.
-            var degisiklik = katalog.Tablo.Clone();
-            DataRow satir;
-            if (secili == null)
-                satir = degisiklik.NewRow();
-            else
-            {
-                degisiklik.ImportRow(secili);
-                satir = degisiklik.Rows[0];
-            }
-            satir["ModelKodu"] = txtModelKodu.Text.Trim();
-            satir["Marka"] = txtMarka.Text.Trim();
-            satir["Model"] = txtModel.Text.Trim();
-            satir["BilgisayarTuru"] = txtTur.Text.Trim();
-            satir["GuncelFiyat"] = numFiyat.Value;
-            satir["GarantiAy"] = (short)numGaranti.Value;
-            if (secili == null)
-                degisiklik.Rows.Add(satir);
-            katalog.Kaydet(satir);
+            UrunKatalogu.Kaydet(secili, txtModelKodu.Text.Trim(), txtMarka.Text.Trim(),
+                txtModel.Text.Trim(), txtTur.Text.Trim(), numFiyat.Value, (short)numGaranti.Value);
             Listele(secili == null ? "Ürün eklendi." : "Ürün güncellendi.");
         }
         catch (Exception ex)
@@ -175,17 +159,14 @@ public partial class FrmUrunler : Form
 
     private void btnSil_Click(object? sender, EventArgs e)
     {
-        if (katalog == null || SeciliUrun() is not DataRow urun) return;
+        var urun = SeciliUrun();
+        if (urun == null) return;
         if (MessageBox.Show(this, $"{urun["ModelKodu"]} kodlu ürün silinsin mi?", "Ürünü sil",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
             return;
         try
         {
-            var degisiklik = katalog.Tablo.Clone();
-            degisiklik.ImportRow(urun);
-            var satir = degisiklik.Rows[0];
-            satir.Delete();
-            katalog.Kaydet(satir);
+            UrunKatalogu.Sil(urun);
             Listele("Ürün silindi.");
         }
         catch (Exception ex)
@@ -196,13 +177,18 @@ public partial class FrmUrunler : Form
 
     private void HataGoster(Exception ex)
     {
-        string mesaj = ex switch
+        string mesaj = ex.Message;
+        if (ex is SqlException hata)
         {
-            SqlException { Number: 2601 or 2627 } => "Aynı anahtara sahip bir ürün zaten kayıtlı. Model kodunu kontrol edin.",
-            SqlException { Number: 547 } => "İşlem tablo kurallarına aykırı. Cihaza bağlı bir ürünü silmeye çalışıyorsanız bağlı kayıtları kontrol edin.",
-            DBConcurrencyException => "Ürün başka bir işlemde değiştirildi veya silindi. Listeyi yenileyip tekrar seçin.",
-            _ => ex.Message
-        };
+            if (hata.Number == 2601 || hata.Number == 2627)
+                mesaj = "Bu model kodu zaten kayıtlı.";
+            else if (hata.Number == 547)
+                mesaj = "Ürün bilgilerini ve ürüne bağlı cihaz kayıtlarını kontrol edin.";
+        }
+        else if (ex is DBConcurrencyException)
+        {
+            mesaj = "Ürün değiştirildi veya silindi. Listeyi yenileyip tekrar seçin.";
+        }
         MessageBox.Show(this, mesaj, "Ürün kataloğu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 }
