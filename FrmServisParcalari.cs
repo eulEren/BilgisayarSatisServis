@@ -1,7 +1,5 @@
-﻿
-using System;
+﻿using System;
 using System.Data;
-using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using BilgisayarSatisServis.Veritabani;
@@ -14,14 +12,17 @@ namespace BilgisayarSatisServis
         private bool parcaEklenebilir = false;
 
         private readonly DataTable bekleyenParcalar = new DataTable();
-        private readonly DataGridView dgvBekleyenParcalar = new DataGridView();
-        private readonly Button btnBekleyenSil = new Button();
-        private readonly Button btnTopluKaydet = new Button();
 
         public FrmServisParcalari()
         {
             InitializeComponent();
+
             Load += FrmServisParcalari_Load;
+
+            btnListedenCikar.Click += btnBekleyenSil_Click;
+            btnParcalariTopluKaydet.Click += btnTopluKaydet_Click;
+
+            FormClosing += FrmServisParcalari_FormClosing;
         }
 
         public FrmServisParcalari(int servisID) : this()
@@ -29,40 +30,16 @@ namespace BilgisayarSatisServis
             this.servisID = servisID;
         }
 
-        private void FrmServisParcalari_Load(object? sender, EventArgs e)
+        private void FrmServisParcalari_Load(
+            object? sender, EventArgs e)
         {
-            ArayuzuHazirla();
+            BekleyenListeyiHazirla();
             EkraniYenile();
         }
 
-        // Mevcut tasarimi koruyarak bekleyen parca listesini ekler.
-        private void ArayuzuHazirla()
+        // Henuz kaydedilmemis parcalar icin listeyi hazirlar.
+        private void BekleyenListeyiHazirla()
         {
-            SuspendLayout();
-
-            int ekYukseklik = 155;
-
-            ClientSize = new Size(
-                ClientSize.Width,
-                ClientSize.Height + ekYukseklik);
-
-            AutoScroll = true;
-
-            lblParca.Top += ekYukseklik;
-            cmbParca.Top += ekYukseklik;
-            lblMevcutStok.Top += ekYukseklik;
-            lblStokMiktari.Top += ekYukseklik;
-            lblAdet.Top += ekYukseklik;
-            nudAdet.Top += ekYukseklik;
-            btnParcaEkle.Top += ekYukseklik;
-            btnKapat.Top += ekYukseklik;
-
-            Label lblBekleyen = new Label();
-            lblBekleyen.AutoSize = true;
-            lblBekleyen.Text = "Bekleyen Parcalar (Henuz Kaydedilmedi)";
-            lblBekleyen.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblBekleyen.Location = new Point(20, 255);
-
             bekleyenParcalar.Columns.Add("ParcaID", typeof(int));
             bekleyenParcalar.Columns.Add("ParcaAdi", typeof(string));
             bekleyenParcalar.Columns.Add("Adet", typeof(int));
@@ -72,86 +49,19 @@ namespace BilgisayarSatisServis
                 bekleyenParcalar.Columns["ParcaID"]!
             };
 
-            dgvBekleyenParcalar.Name = "dgvBekleyenParcalar";
-            dgvBekleyenParcalar.Location = new Point(20, 280);
-            dgvBekleyenParcalar.Size = new Size(740, 120);
-            dgvBekleyenParcalar.AllowUserToAddRows = false;
-            dgvBekleyenParcalar.AllowUserToDeleteRows = false;
-            dgvBekleyenParcalar.ReadOnly = true;
-            dgvBekleyenParcalar.MultiSelect = false;
-            dgvBekleyenParcalar.RowHeadersVisible = false;
-            dgvBekleyenParcalar.SelectionMode =
-                DataGridViewSelectionMode.FullRowSelect;
-
-            dgvBekleyenParcalar.AutoSizeColumnsMode =
-                DataGridViewAutoSizeColumnsMode.Fill;
-
-            dgvBekleyenParcalar.BackgroundColor = Color.White;
-            dgvBekleyenParcalar.BorderStyle = BorderStyle.FixedSingle;
-            dgvBekleyenParcalar.GridColor = Color.LightGray;
-            dgvBekleyenParcalar.EnableHeadersVisualStyles = false;
-
-            dgvBekleyenParcalar.ColumnHeadersDefaultCellStyle =
-                dgvServisParcalari.ColumnHeadersDefaultCellStyle.Clone();
-
-            dgvBekleyenParcalar.DefaultCellStyle =
-                dgvServisParcalari.DefaultCellStyle.Clone();
-
-            dgvBekleyenParcalar.AlternatingRowsDefaultCellStyle =
-                dgvServisParcalari.AlternatingRowsDefaultCellStyle.Clone();
-
-            dgvBekleyenParcalar.ColumnHeadersHeightSizeMode =
-                DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-
-            dgvBekleyenParcalar.ColumnHeadersHeight = 30;
-            dgvBekleyenParcalar.RowTemplate.Height = 25;
-            dgvBekleyenParcalar.DataSource = bekleyenParcalar;
-
-            btnParcaEkle.Text = "Listeye Ekle";
-            btnParcaEkle.Left = 20;
-
-            btnBekleyenSil.Name = "btnBekleyenSil";
-            btnBekleyenSil.Text = "Listeden Cikar";
-            btnBekleyenSil.Location = new Point(175, btnParcaEkle.Top);
-            btnBekleyenSil.Size = new Size(145, 32);
-            btnBekleyenSil.UseVisualStyleBackColor = true;
-            btnBekleyenSil.Click += btnBekleyenSil_Click;
-
-            btnTopluKaydet.Name = "btnTopluKaydet";
-            btnTopluKaydet.Text = "Toplu Kaydet";
-            btnTopluKaydet.Location = new Point(460, btnParcaEkle.Top);
-            btnTopluKaydet.Size = new Size(145, 32);
-            btnTopluKaydet.UseVisualStyleBackColor = true;
-            btnTopluKaydet.Click += btnTopluKaydet_Click;
-
-            dgvBekleyenParcalar.TabIndex = 2;
-            cmbParca.TabIndex = 3;
-            nudAdet.TabIndex = 4;
-            btnParcaEkle.TabIndex = 5;
-            btnBekleyenSil.TabIndex = 6;
-            btnTopluKaydet.TabIndex = 7;
-            btnKapat.TabIndex = 8;
-
-            Controls.Add(lblBekleyen);
-            Controls.Add(dgvBekleyenParcalar);
-            Controls.Add(btnBekleyenSil);
-            Controls.Add(btnTopluKaydet);
-
-            FormClosing += FrmServisParcalari_FormClosing;
+            dgvBekleyenParcaListesi.DataSource = bekleyenParcalar;
 
             ButonlariGuncelle();
-
-            ResumeLayout(true);
         }
 
         private void ButonlariGuncelle()
         {
             btnParcaEkle.Enabled = parcaEklenebilir;
 
-            btnBekleyenSil.Enabled =
+            btnListedenCikar.Enabled =
                 bekleyenParcalar.Rows.Count > 0;
 
-            btnTopluKaydet.Enabled =
+            btnParcalariTopluKaydet.Enabled =
                 parcaEklenebilir &&
                 bekleyenParcalar.Rows.Count > 0;
         }
@@ -163,7 +73,9 @@ namespace BilgisayarSatisServis
 
             try
             {
-                using SqlConnection baglanti = Baglanti.BaglantiGetir();
+                using SqlConnection baglanti =
+                    Baglanti.BaglantiGetir();
+
                 baglanti.Open();
 
                 using SqlCommand komut = new SqlCommand(
@@ -223,7 +135,8 @@ namespace BilgisayarSatisServis
                       WHERE sp.ServisID = @ServisID
                       ORDER BY yp.ParcaAdi", baglanti);
 
-                listeKomutu.Parameters.Add("@ServisID", SqlDbType.Int)
+                listeKomutu.Parameters.Add(
+                    "@ServisID", SqlDbType.Int)
                     .Value = servisID;
 
                 using SqlDataAdapter daListe =
@@ -269,7 +182,8 @@ namespace BilgisayarSatisServis
         }
 
         // Bu asamada veritabanina kayit yapilmaz.
-        private void btnParcaEkle_Click(object? sender, EventArgs e)
+        private void btnParcaEkle_Click(
+            object? sender, EventArgs e)
         {
             if (!parcaEklenebilir)
             {
@@ -292,6 +206,7 @@ namespace BilgisayarSatisServis
             }
 
             int parcaID = Convert.ToInt32(satir["ParcaID"]);
+
             string parcaAdi =
                 Convert.ToString(satir["ParcaAdi"]) ?? "";
 
@@ -321,14 +236,14 @@ namespace BilgisayarSatisServis
 
             nudAdet.Value = 1;
 
-            dgvBekleyenParcalar.ClearSelection();
+            dgvBekleyenParcaListesi.ClearSelection();
             ButonlariGuncelle();
         }
 
         private void btnBekleyenSil_Click(
             object? sender, EventArgs e)
         {
-            if (dgvBekleyenParcalar.SelectedRows.Count != 1)
+            if (dgvBekleyenParcaListesi.SelectedRows.Count != 1)
             {
                 MessageBox.Show(
                     "Listeden cikarilacak parcayi secin.");
@@ -337,7 +252,7 @@ namespace BilgisayarSatisServis
             }
 
             int parcaID = Convert.ToInt32(
-                dgvBekleyenParcalar.SelectedRows[0]
+                dgvBekleyenParcaListesi.SelectedRows[0]
                 .Cells["ParcaID"].Value);
 
             DataRow? satir =
@@ -348,7 +263,7 @@ namespace BilgisayarSatisServis
                 bekleyenParcalar.Rows.Remove(satir);
             }
 
-            dgvBekleyenParcalar.ClearSelection();
+            dgvBekleyenParcaListesi.ClearSelection();
             ButonlariGuncelle();
         }
 
@@ -527,5 +442,7 @@ namespace BilgisayarSatisServis
         {
             Close();
         }
+
+        
     }
 }
