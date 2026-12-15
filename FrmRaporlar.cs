@@ -1,9 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
-using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
 using Microsoft.Data.SqlClient;
 using BilgisayarSatisServis.Veritabani;
@@ -270,8 +266,6 @@ namespace BilgisayarSatisServis
 
         private void GarantiRaporuGetir()
         {
-            dgvRaporlar.DataSource = null;
-
             // Seri numarasi zorunludur
             if (string.IsNullOrWhiteSpace(txtSeriNo.Text))
             {
@@ -297,6 +291,31 @@ namespace BilgisayarSatisServis
                 using (SqlConnection baglanti = Baglanti.BaglantiGetir())
                 {
                     baglanti.Open();
+
+                    // Servis ID bu seri numarasina ait mi?
+                    if (servisID > 0)
+                    {
+                        SqlCommand kontrol = new SqlCommand(
+                            "SELECT COUNT(*) FROM dbo.ServisKayitlari " +
+                            "WHERE ServisID = @ServisID AND SeriNo = @SeriNo",
+                            baglanti);
+
+                        kontrol.Parameters.Add("@ServisID", SqlDbType.Int).Value =
+                            servisID;
+
+                        kontrol.Parameters.Add("@SeriNo", SqlDbType.NVarChar, 80).Value =
+                            txtSeriNo.Text.Trim();
+
+                        int kayitSayisi = Convert.ToInt32(kontrol.ExecuteScalar());
+
+                        if (kayitSayisi == 0)
+                        {
+                            MessageBox.Show(
+                                "Bu seri numarasina ait servis kaydi bulunamadi!");
+
+                            return;
+                        }
+                    }
 
                     SqlCommand komut = new SqlCommand(
                         "SELECT c.SeriNo, u.Marka, u.Model, " +
