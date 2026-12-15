@@ -235,9 +235,7 @@ namespace BilgisayarSatisServis
                 dgvServisParcalari.DataSource = liste;
                 dgvServisParcalari.ClearSelection();
 
-                parcaEklenebilir =
-                    durum == "Islemde" ||
-                    durum == "Parca Bekleniyor";
+                parcaEklenebilir = durum == "Islemde";
 
                 StokGoster();
             }
@@ -407,8 +405,7 @@ namespace BilgisayarSatisServis
                           FROM dbo.ServisKayitlari
                           WITH (UPDLOCK, HOLDLOCK)
                           WHERE ServisID = @ServisID
-                          AND Durum IN
-                              (N'Islemde', N'Parca Bekleniyor')
+                          AND Durum = N'Islemde'
                       )
                           THROW 50001,
                               N'Bu servise parca eklenemez.', 1;",
