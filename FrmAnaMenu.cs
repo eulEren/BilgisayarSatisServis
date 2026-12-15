@@ -1,6 +1,7 @@
 
 using System.ComponentModel;
 using BilgisayarSatisServis.Guvenlik;
+using BilgisayarSatisServis.Veritabani;
 
 namespace BilgisayarSatisServis
 {
@@ -10,13 +11,21 @@ namespace BilgisayarSatisServis
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool YenidenGirisIstendi { get; private set; }
 
+
         public FrmAnaMenu()
         {
             InitializeComponent();
 
             btnServis.Click += btnServis_Click;
             btnYedekParcalar.Click += btnYedekParcalar_Click;
+            btnMusteriler.Click += btnMusteriler_Click;
+            btnRaporlar.Click += btnRaporlar_Click;
+
+            btnYedekle.Click += btnYedekle_Click;
+            btnYedektenDon.Click += btnYedektenDon_Click;
+
         }
+
 
         private void FrmAnaMenu_Shown(object? sender, EventArgs e)
         {
@@ -31,6 +40,14 @@ namespace BilgisayarSatisServis
             btnSatislar.Enabled = false;
             btnServis.Enabled = false;
             btnYedekParcalar.Enabled = false;
+
+            btnMusteriler.Enabled = false;
+            btnRaporlar.Enabled = false;
+
+            btnYedekle.Enabled = false;
+            btnYedektenDon.Enabled = false;
+
+
         }
 
         private void BilgileriYenile()
@@ -53,6 +70,19 @@ namespace BilgisayarSatisServis
                 btnSatislar.Enabled = okumaYetkisi;
                 btnServis.Enabled = okumaYetkisi;
                 btnYedekParcalar.Enabled = okumaYetkisi;
+
+                btnMusteriler.Enabled = kullanici.AdminMi ||
+                    kullanici.Okuma ||
+                    kullanici.Ekleme ||
+                    kullanici.Guncelleme ||
+                    kullanici.Silme;
+
+                btnRaporlar.Enabled = okumaYetkisi;
+
+                btnYedekle.Enabled = kullanici.AdminMi;
+                btnYedektenDon.Enabled = kullanici.AdminMi;
+
+
             }
             catch (UnauthorizedAccessException ex)
             {
@@ -169,6 +199,147 @@ namespace BilgisayarSatisServis
             finally
             {
                 if (!IsDisposed && !Disposing)
+                    BilgileriYenile();
+            }
+        }
+
+        private void btnMusteriler_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                Kullanici kullanici = YetkiKontrol.OturumuYenile();
+
+                if (!kullanici.AdminMi &&
+                    !kullanici.Okuma &&
+                    !kullanici.Ekleme &&
+                    !kullanici.Guncelleme &&
+                    !kullanici.Silme)
+                {
+                    throw new UnauthorizedAccessException("Bu ekrana erişim yetkiniz yok.");
+                }
+
+                using (FrmMusteriler form = new FrmMusteriler())
+                {
+                    if (form.ShowDialog(this) == DialogResult.OK)
+                    {
+                        OturumuKapat();
+                        return;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Müşteriler");
+            }
+            finally
+            {
+                if (!IsDisposed && !Disposing && !YenidenGirisIstendi)
+                    BilgileriYenile();
+            }
+        }
+
+        private void btnRaporlar_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                YetkiKontrol.IzinIste(IslemYetkisi.Okuma);
+
+                using (FrmRaporlar form = new FrmRaporlar())
+                {
+                    form.ShowDialog(this);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Raporlar");
+            }
+            finally
+            {
+                if (!IsDisposed && !Disposing && !YenidenGirisIstendi)
+                    BilgileriYenile();
+            }
+        }
+
+        private void btnYedekle_Click(object? sender, EventArgs e)
+        {
+            try
+            {
+                YetkiKontrol.AdminIste();
+
+                using (SaveFileDialog dosya = new SaveFileDialog())
+                {
+                    dosya.Filter = "Yedek Dosyası (*.bak)|*.bak";
+
+                    dosya.FileName = "BilgisayarSatisServis_" +
+                        DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".bak";
+
+                    dosya.OverwritePrompt = false;
+
+                    if (dosya.ShowDialog(this) != DialogResult.OK)
+                        return;
+
+                    Yedekleme.YedekAl(dosya.FileName);
+
+                    MessageBox.Show(this, "Veritabanı başarıyla yedeklendi!");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Yedekleme");
+            }
+            finally
+            {
+                if (!IsDisposed && !Disposing)
+                    BilgileriYenile();
+            }
+        }
+
+        private void btnYedektenDon_Click(object? sender, EventArgs e)
+        {
+            bool geriYuklemeDenendi = false;
+
+            try
+            {
+                YetkiKontrol.AdminIste();
+
+                using (OpenFileDialog dosya = new OpenFileDialog())
+                {
+                    dosya.Filter = "Yedek Dosyası (*.bak)|*.bak";
+
+                    if (dosya.ShowDialog(this) != DialogResult.OK)
+                        return;
+
+                    DialogResult cevap = MessageBox.Show(this,
+                        "Hedef: BilgisayarSatisServis\n\n" +
+                        "Yedek dosyası: " + dosya.FileName + "\n\n" +
+                        "Yedekten sonra yapılan değişiklikler kaybolacaktır.\n" +
+                        "Geri yüklemek istediğinize emin misiniz?",
+                        "Geri Yükleme Onayı",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning,
+                        MessageBoxDefaultButton.Button2);
+
+                    if (cevap != DialogResult.Yes)
+                        return;
+
+                    geriYuklemeDenendi = true;
+
+                    Yedekleme.YedektenDon(dosya.FileName);
+
+                    MessageBox.Show(this,
+                        "Veritabanı başarıyla geri yüklendi!\n" +
+                        "Lütfen yeniden giriş yapınız.");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Geri Yükleme");
+            }
+            finally
+            {
+                if (geriYuklemeDenendi)
+                    OturumuKapat();
+                else if (!IsDisposed && !Disposing)
                     BilgileriYenile();
             }
         }
