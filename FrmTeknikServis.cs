@@ -293,38 +293,28 @@ namespace BilgisayarSatisServis
                 {
                     baglanti.Open();
 
+                    // Cihazi ve kabul tarihine uygun gecerli satisi bulur.
                     using SqlCommand cihazKomutu = new SqlCommand(
-                        @"SELECT c.CihazID,
-                                 u.Marka,
-                                 u.Model,
-                                 satis.SatisTarihi,
-                                 satis.GarantiBitis,
-                                 CASE
-                                     WHEN satis.GarantiBitis IS NULL
-                                         THEN NULL
-                                     WHEN satis.GarantiBitis >= @KabulTarihi
-                                         THEN N'Suresi devam ediyor'
-                                     ELSE N'Suresi dolmus'
-                                 END AS GarantiDurumu
-                          FROM dbo.Cihazlar c
-                          INNER JOIN dbo.Urunler u
-                              ON c.UrunID = u.UrunID
-                          OUTER APPLY
-                          (
-                              SELECT TOP 1
-                                  s.SatisTarihi,
-                                  DATEADD(MONTH, sd.GarantiAy, s.SatisTarihi)
-                                      AS GarantiBitis
-                              FROM dbo.SatisDetaylari sd
-                              INNER JOIN dbo.Satislar s
-                                  ON sd.SatisID = s.SatisID
-                              WHERE sd.CihazID = c.CihazID
-                                AND s.Durum COLLATE Latin1_General_100_CI_AI
-                                    = N'Gecerli'
-                                AND s.SatisTarihi <= @KabulTarihi
-                              ORDER BY s.SatisTarihi DESC, s.SatisID DESC
-                          ) satis
-                          WHERE c.SeriNo = @SeriNo;", baglanti);
+                        @"SELECT TOP 1
+                         c.CihazID,
+                         u.Marka,
+                         u.Model,
+                         s.SatisTarihi,
+                         DATEADD(MONTH, sd.GarantiAy, s.SatisTarihi)
+                             AS GarantiBitis
+                  FROM dbo.Cihazlar c
+                  INNER JOIN dbo.Urunler u
+                      ON c.UrunID = u.UrunID
+                  LEFT JOIN dbo.SatisDetaylari sd
+                      ON c.CihazID = sd.CihazID
+                  LEFT JOIN dbo.Satislar s
+                      ON sd.SatisID = s.SatisID
+                      AND s.Durum COLLATE Latin1_General_100_CI_AI
+                          = N'Gecerli'
+                      AND s.SatisTarihi <= @KabulTarihi
+                  WHERE c.SeriNo = @SeriNo
+                  ORDER BY s.SatisTarihi DESC, s.SatisID DESC;",
+                        baglanti);
 
                     cihazKomutu.Parameters.Add(
                         "@SeriNo", SqlDbType.NVarChar, 80).Value = seriNo;
@@ -354,13 +344,25 @@ namespace BilgisayarSatisServis
                             DateTime garantiBitis =
                                 Convert.ToDateTime(okuyucu["GarantiBitis"]);
 
+                            string garantiDurumu;
+
+                            // Garanti suresini kabul tarihine gore kontrol eder.
+                            if (garantiBitis >= kabulTarihi.Value.Date)
+                            {
+                                garantiDurumu = "Suresi devam ediyor";
+                            }
+                            else
+                            {
+                                garantiDurumu = "Suresi dolmus";
+                            }
+
                             garantiBilgisi =
                                 "Satis Tarihi: " +
                                 satisTarihi.ToString("dd.MM.yyyy") +
                                 "\nGaranti Bitis: " +
                                 garantiBitis.ToString("dd.MM.yyyy") +
                                 "\nGaranti Durumu: " +
-                                Convert.ToString(okuyucu["GarantiDurumu"]);
+                                garantiDurumu;
                         }
                     }
                 }
@@ -387,14 +389,14 @@ namespace BilgisayarSatisServis
 
                 using SqlCommand komut = new SqlCommand(
                     @"INSERT INTO dbo.ServisKayitlari
-                        (MusteriID, CihazID, Marka, Model,
-                         SeriNo, ArizaAciklamasi, KabulTarihi)
-                      SELECT
-                        @MusteriID, @CihazID, @Marka, @Model,
-                        @SeriNo, @ArizaAciklamasi, @KabulTarihi
-                      WHERE @KabulTarihi <= CONVERT(date, GETDATE());
+                (MusteriID, CihazID, Marka, Model,
+                 SeriNo, ArizaAciklamasi, KabulTarihi)
+              SELECT
+                @MusteriID, @CihazID, @Marka, @Model,
+                @SeriNo, @ArizaAciklamasi, @KabulTarihi
+              WHERE @KabulTarihi <= CONVERT(date, GETDATE());
 
-                      SELECT @@ROWCOUNT;");
+              SELECT @@ROWCOUNT;");
 
                 komut.Parameters.Add("@MusteriID", SqlDbType.Int)
                     .Value = Convert.ToInt32(cmbMusteri.SelectedValue);
