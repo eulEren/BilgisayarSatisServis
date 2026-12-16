@@ -49,14 +49,12 @@
             btnMusteriAra = new Button();
             btnTemizle = new Button();
             btnRaporlar = new Button();
-            btnYedekle = new Button();
-            btnGeriYukle = new Button();
             ((System.ComponentModel.ISupportInitialize)dgvMusteriler).BeginInit();
             SuspendLayout();
             // 
             // btnBaglantiTest
             // 
-            btnBaglantiTest.Location = new Point(190, 30);
+            btnBaglantiTest.Location = new Point(299, 27);
             btnBaglantiTest.Name = "btnBaglantiTest";
             btnBaglantiTest.Size = new Size(130, 40);
             btnBaglantiTest.TabIndex = 0;
@@ -82,7 +80,7 @@
             // 
             // btnMusteriListele
             // 
-            btnMusteriListele.Location = new Point(490, 30);
+            btnMusteriListele.Location = new Point(599, 27);
             btnMusteriListele.Name = "btnMusteriListele";
             btnMusteriListele.Size = new Size(130, 40);
             btnMusteriListele.TabIndex = 2;
@@ -244,7 +242,7 @@
             // 
             // btnRaporlar
             // 
-            btnRaporlar.Location = new Point(340, 30);
+            btnRaporlar.Location = new Point(449, 27);
             btnRaporlar.Name = "btnRaporlar";
             btnRaporlar.Size = new Size(130, 40);
             btnRaporlar.TabIndex = 20;
@@ -252,33 +250,11 @@
             btnRaporlar.UseVisualStyleBackColor = true;
             btnRaporlar.Click += btnRaporlar_Click;
             // 
-            // btnYedekle
-            // 
-            btnYedekle.Location = new Point(40, 30);
-            btnYedekle.Name = "btnYedekle";
-            btnYedekle.Size = new Size(130, 40);
-            btnYedekle.TabIndex = 21;
-            btnYedekle.Text = "Yedekle";
-            btnYedekle.UseVisualStyleBackColor = true;
-            btnYedekle.Click += btnYedekle_Click;
-            // 
-            // btnGeriYukle
-            // 
-            btnGeriYukle.Location = new Point(640, 30);
-            btnGeriYukle.Name = "btnGeriYukle";
-            btnGeriYukle.Size = new Size(130, 40);
-            btnGeriYukle.TabIndex = 22;
-            btnGeriYukle.Text = "Yedekten Geri Yükle";
-            btnGeriYukle.UseVisualStyleBackColor = true;
-            btnGeriYukle.Click += btnGeriYukle_Click;
-            // 
-            // Form1
+            // FrmMusteriler
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(984, 681);
-            Controls.Add(btnGeriYukle);
-            Controls.Add(btnYedekle);
             Controls.Add(btnRaporlar);
             Controls.Add(btnTemizle);
             Controls.Add(btnMusteriAra);
@@ -302,7 +278,7 @@
             Controls.Add(btnBaglantiTest);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
-            Name = "Form1";
+            Name = "FrmMusteriler";
             StartPosition = FormStartPosition.CenterParent;
             Text = "Bilgisayar Satış Servis";
             ((System.ComponentModel.ISupportInitialize)dgvMusteriler).EndInit();
@@ -333,7 +309,5 @@
         private Button btnMusteriAra;
         private Button btnTemizle;
         private Button btnRaporlar;
-        private Button btnYedekle;
-        private Button btnGeriYukle;
     }
 }
