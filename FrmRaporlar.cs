@@ -328,10 +328,16 @@ namespace BilgisayarSatisServis
                     }
 
                     SqlCommand komut = new SqlCommand(
-                        "SELECT c.SeriNo, u.Marka, u.Model, " +
+                        "SELECT TOP 1 c.SeriNo, u.Marka, u.Model, " +
                         "s.SatisTarihi, sd.GarantiAy, " +
                         "DATEADD(MONTH, sd.GarantiAy, s.SatisTarihi) " +
                         "AS GarantiBitisTarihi, " +
+                        "sk.KabulTarihi AS ServisKabulTarihi, " +
+                        "CASE " +
+                        "WHEN @ServisID IS NULL THEN N'Servis seçilmedi - mevcut satış bilgisi' " +
+                        "WHEN DATEADD(MONTH, sd.GarantiAy, s.SatisTarihi) >= sk.KabulTarihi " +
+                        "THEN N'Süresi devam ediyor' " +
+                        "ELSE N'Süresi dolmuş' END AS GarantiDurumu, " +
                         "sk.KapsamKarari, sk.KapsamGerekcesi " +
                         "FROM dbo.Cihazlar c " +
                         "INNER JOIN dbo.Urunler u " +
@@ -344,7 +350,10 @@ namespace BilgisayarSatisServis
                         "ON c.CihazID = sk.CihazID " +
                         "AND sk.ServisID = @ServisID " +
                         "WHERE c.SeriNo = @SeriNo " +
-                        "AND s.Durum = 'Gecerli'", baglanti);
+                        "AND s.Durum = 'Gecerli' " +
+                        "AND (@ServisID IS NULL OR " +
+                        "(sk.ServisID = @ServisID AND s.SatisTarihi <= sk.KabulTarihi)) " +
+                        "ORDER BY s.SatisTarihi DESC, s.SatisID DESC", baglanti);
 
                     komut.Parameters.Add("@SeriNo", SqlDbType.NVarChar, 80).Value =
                         txtSeriNo.Text.Trim();
@@ -376,7 +385,9 @@ namespace BilgisayarSatisServis
                         if (servisID > 0)
                         {
                             komut.CommandText =
-                                "SELECT ServisID, SeriNo, KabulTarihi, " +
+                                "SELECT ServisID, SeriNo, " +
+                                "KabulTarihi AS ServisKabulTarihi, " +
+                                "N'Mağaza kayıtlarından doğrulanamadı' AS GarantiDurumu, " +
                                 "KapsamKarari, KapsamGerekcesi " +
                                 "FROM dbo.ServisKayitlari " +
                                 "WHERE ServisID = @ServisID " +
